@@ -5,17 +5,47 @@ import { Empty, Fact, PageTitle, Panel, Stat } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
 import { listStudents, occupancy, ROLE_NAMES } from '@/lib/hall'
 import { MODULES } from '@/lib/modules'
+import { DuesPanel } from '@/components/dues-panel'
+import { listMesses, listPayments, studentDues } from '@/lib/money'
 
 export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
   const { cid } = await params
-  const { college, roles, has, isStaff, canAdmit, hallIds, user } = await loadCollege(cid)
+  const { college, roles, has, isStaff, canAdmit, hallIds, messIds, on, user } = await loadCollege(cid)
   if (has('admin') && !college.setup_done) redirect(`/c/${cid}/settings`)
 
-  if (!isStaff) {
-    const [me] = await asMe((db) => listStudents(db, cid))
+  if (!isStaff && has('mess_manager')) {
+    const messes = (await asMe((db) => listMesses(db, cid))).filter((m) => messIds.includes(m.id))
     return (
       <>
         <PageTitle label={college.name} light="Hello," bold={`${user.name.split(' ')[0]}.`} />
+        <div className="grid gap-6 md:grid-cols-2">
+          {messes.map((m) => (
+            <Panel key={m.id} title={m.name}>
+              <Fact label="Serves">{m.halls.join(', ') || 'No hall yet'}</Fact>
+              <Fact label="Monthly rate">₹{m.monthly_rate.toLocaleString('en-IN')}</Fact>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {on('mess') && <GlassButton asChild size="md"><Link href={`/c/${cid}/mess?mess=${m.id}`}>Mess bill</Link></GlassButton>}
+                {on('payouts') && <GlassButton asChild size="md"><Link href={`/c/${cid}/payouts?mess=${m.id}`}>Payouts</Link></GlassButton>}
+              </div>
+            </Panel>
+          ))}
+        </div>
+      </>
+    )
+  }
+
+  if (!isStaff) {
+    const { me, dues, payments } = await asMe(async (db) => {
+      const [me] = await listStudents(db, cid)
+      const money = me && on('charges') ? { dues: await studentDues(db, me.id), payments: await listPayments(db, me.id) } : { dues: null, payments: [] }
+      return { me, ...money }
+    })
+    return (
+      <>
+        <PageTitle label={college.name} light="Hello," bold={`${user.name.split(' ')[0]}.`} />
+        {dues && <div className="mb-6 grid max-w-4xl"><DuesPanel cid={cid} months={dues.months} due={dues.due} payments={payments}>
+          {dues.due > 0 && <p className="text-sm text-[var(--muted-ink)]">Pay at the hall office by cash, cheque or bank transfer; you get a numbered receipt here. Online payment is coming.</p>}
+        </DuesPanel></div>}
         <Panel title="Your room" className="max-w-xl">
           {me?.room ? (
             <>

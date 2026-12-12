@@ -1,23 +1,32 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
-import { ActionForm, CopyLink, SelectField } from '@/components/form'
+import { ActionForm, CopyLink, SelectField, TextField } from '@/components/form'
+import { DuesPanel } from '@/components/dues-panel'
 import { Empty, Fact, PageTitle, Panel } from '@/components/shell'
 import { asMe, isUuid, loadCollege } from '@/lib/college'
 import { getStudent, listRooms } from '@/lib/hall'
+import { listPayments, studentDues, today as indiaToday } from '@/lib/money'
 import { allotAction, vacateAction } from '../../actions'
+import { recordPaymentAction } from '../../money-actions'
 
 const date = (d: Date | null) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 
 export default async function StudentPage({ params }: PageProps<'/c/[cid]/students/[sid]'>) {
   const { cid, sid } = await params
   if (!isUuid(sid)) notFound()
-  const { has, hallIds } = await loadCollege(cid)
-  const { s, rooms } = await asMe(async (db) => ({ s: await getStudent(db, cid, sid), rooms: await listRooms(db, cid, { vacantOnly: true }) }))
+  const { has, hallIds, on } = await loadCollege(cid)
+  const { s, rooms, dues, payments } = await asMe(async (db) => ({
+    s: await getStudent(db, cid, sid), rooms: await listRooms(db, cid, { vacantOnly: true }),
+    dues: on('charges') ? await studentDues(db, sid) : null, payments: on('charges') ? await listPayments(db, sid) : [],
+  }))
   if (!s) notFound()
   const canAllot = has('admin') || (has('hall_clerk') && (!s.current || hallIds.includes(s.current.hall_id)))
   const myRooms = has('admin') ? rooms : rooms.filter((r) => hallIds.includes(r.hall_id))
   const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
+  const lastHall = s.current?.hall_id ?? s.allotments[0]?.hall_id
+  const canTakePayment = !!lastHall && (has('admin') || (has('hall_clerk') && hallIds.includes(lastHall)))
+  const today = indiaToday()
 
   return (
     <>
@@ -70,6 +79,23 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
             </div>
           )}
         </Panel>
+
+        {dues && (
+          <DuesPanel cid={cid} months={dues.months} due={dues.due} payments={payments}>
+            {canTakePayment && dues.due > 0 && (
+              <details className="rounded-2xl border border-[var(--rule)] p-4" open>
+                <summary className="cursor-pointer text-sm font-medium">Record a payment at the office</summary>
+                <ActionForm action={recordPaymentAction.bind(null, cid, sid)} submit="Record payment and print receipt" className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <TextField label="Amount (₹)" name="amount" type="number" min={1} step="0.01" max={dues.due} defaultValue={String(dues.due)} required />
+                  <SelectField label="Paid by" name="method" defaultValue="cash" options={[{ value: 'cash', label: 'Cash' }, { value: 'cheque', label: 'Cheque' }, { value: 'transfer', label: 'Bank transfer' }]} />
+                  <TextField label="Cheque or transfer reference" name="reference" placeholder="Not needed for cash" />
+                  <TextField label="Received on" name="received_on" type="date" max={today} defaultValue={today} required />
+                </ActionForm>
+                <p className="mt-3 text-xs text-[var(--muted-ink)]">The oldest month is cleared first. A part-payment is split across rent, amenity and mess in proportion.</p>
+              </details>
+            )}
+          </DuesPanel>
+        )}
 
         <Panel title="Room history" className="md:col-span-2">
           {s.allotments.length ? s.allotments.map((a) => (

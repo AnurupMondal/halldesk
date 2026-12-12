@@ -50,6 +50,7 @@ export async function saveHallAction(cid: string, hallId: string | undefined, _:
     if (!name) return { error: 'Give the hall a name' }
     await asMe((db) => hall.saveHall(db, cid, {
       name, rent_single: money(d, 'rent_single'), rent_twin: money(d, 'rent_twin'), amenity_charge: money(d, 'amenity_charge'),
+      mess_id: d.has('mess') ? (text(d, 'mess') === 'none' ? '' : text(d, 'mess')) : undefined,
     }, hallId))
     return { ok: hallId ? 'Hall saved.' : `${name} added.` }
   })
@@ -90,7 +91,10 @@ export async function inviteAction(cid: string, _: FormState, d: FormData) {
     if (!hall.ROLES.includes(role) || role === 'student') return { error: 'Choose a role' }
     const needsHall = hall.HALL_ROLES.includes(role)
     if (needsHall && !text(d, 'hall')) return { error: 'A hall warden or clerk needs a hall' }
-    const token = await asMe((db) => hall.createInvite(db, cid, text(d, 'email'), role, { hallId: needsHall ? text(d, 'hall') : undefined }))
+    if (role === 'mess_manager' && !text(d, 'mess')) return { error: 'A mess manager needs a mess' }
+    const token = await asMe((db) => hall.createInvite(db, cid, text(d, 'email'), role, {
+      hallId: needsHall ? text(d, 'hall') : undefined, messId: role === 'mess_manager' ? text(d, 'mess') : undefined,
+    }))
     // shortcut: no email provider yet, so the admin sends the link themself. Add one with the email module.
     return { ok: 'Invite created. Send this link:', link: inviteLink(token) }
   })

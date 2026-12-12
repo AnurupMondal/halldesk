@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { startTransition, useActionState, useEffect, useRef, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { GlassButton } from '@/components/liquid-glass'
 import { GlassInput, GlassInputError, type GlassInputProps } from '@/components/liquid-glass/glass-input'
@@ -14,9 +14,17 @@ export function ActionForm({ action, submit, children, className = 'grid gap-4',
   action: FormAction; submit: string; children?: ReactNode; className?: string; tone?: 'primary' | 'plain' | 'danger'
 }) {
   const [state, formAction, pending] = useActionState(action, undefined)
+  const form = useRef<HTMLFormElement>(null)
+  // React resets a form after every action, which would wipe what was typed when the action
+  // returns an error. So we submit ourselves and clear the fields only on success.
+  useEffect(() => { if (state?.ok) form.current?.reset() }, [state])
   const buttonClass = tone === 'primary' ? 'bg-[var(--accent-ink)] text-white' : tone === 'danger' ? 'bg-red-600 text-white' : ''
   return (
-    <form action={formAction} className={className}>
+    <form ref={form} action={formAction} className={className} onSubmit={(e) => {
+      e.preventDefault()
+      const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
+      startTransition(() => formAction(data))
+    }}>
       {children}
       {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       {state?.ok && (

@@ -10,8 +10,8 @@ export function TopBar({ user, children }: { user: { name: string; email: string
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-6">
         <Wordmark />
         <nav className="flex flex-1 items-center gap-1 overflow-x-auto text-sm">{children}</nav>
-        <Link href="/agents" className="hidden text-sm text-[var(--muted-ink)] hover:text-[var(--ink)] sm:block">AI agents</Link>
-        <span className="mono-label hidden md:block">{user.email}</span>
+        <Link href="/agents" className="hidden whitespace-nowrap text-sm text-[var(--muted-ink)] hover:text-[var(--ink)] sm:block">AI agents</Link>
+        <span className="mono-label hidden xl:block">{user.email}</span>
         <form action={signOutAction}><GlassButton type="submit" size="sm">Sign out</GlassButton></form>
       </div>
     </header>
@@ -19,5 +19,5 @@ export function TopBar({ user, children }: { user: { name: string; email: string
 }
 
 export function NavLink({ href, children }: { href: string; children: ReactNode }) {
-  return <Link href={href} className="rounded-full px-3 py-1.5 text-[var(--muted-ink)] hover:bg-white hover:text-[var(--ink)]">{children}</Link>
+  return <Link href={href} className="whitespace-nowrap rounded-full px-3 py-1.5 text-[var(--muted-ink)] hover:bg-white hover:text-[var(--ink)]">{children}</Link>
 }

@@ -20,6 +20,10 @@ export const loadCollege = cache(async (collegeId: string) => {
     canAdmit: has('admin', 'hall_clerk'),
     /** Halls this person staffs; empty for college-wide roles. */
     hallIds: roles.filter((m) => m.hall_id).map((m) => m.hall_id!),
+    /** Messes this person manages. */
+    messIds: roles.filter((m) => m.mess_id).map((m) => m.mess_id!),
+    /** Whether the admin switched this module on. */
+    on: (key: string) => college.modules.includes(key),
   }
 })
 

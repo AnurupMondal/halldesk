@@ -2,7 +2,7 @@ import { Pool, type PoolClient } from 'pg'
 
 const g = globalThis as unknown as { hallPool?: Pool }
 // One pool per process, kept across dev hot reloads.
-export const pool = (g.hallPool ??= new Pool({ connectionString: process.env.DATABASE_URL }))
+export const pool = (g.hallPool ??= new Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=Asia/Kolkata' }))
 
 async function transaction<T>(fn: (c: PoolClient) => Promise<T>, setup?: (c: PoolClient) => Promise<unknown>) {
   const c = await pool.connect()

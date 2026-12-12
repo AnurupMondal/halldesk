@@ -60,3 +60,12 @@ it('gives an outsider nothing and rejects bad ids with a readable error', async 
   expect((await tool(outsider.id, 'list_students', { college_id: college })).data).toEqual([])
   expect(await tool(admin.id, 'get_student', { college_id: college, student_id: 'nope' })).toMatchObject({ error: true })
 })
+
+it('hides charges tools behind the module switch', async () => {
+  const off = await tool(admin.id, 'list_hall_dues', { college_id: college })
+  expect(off).toMatchObject({ error: true, data: expect.stringMatching(/switched off/) })
+  await withUser(admin.id, 'web', (db) => hall.updateCollege(db, college, { modules: ['charges'] }))
+  const on = await tool(admin.id, 'list_hall_dues', { college_id: college })
+  expect(on.error).toBe(false)
+  expect(on.data[0]).toMatchObject({ name: 'Kavya Iyer', due: 0 })
+})

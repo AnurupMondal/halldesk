@@ -6,7 +6,9 @@ import { ModuleSwitches } from '@/components/module-switches'
 import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
 import { listHalls, listPeople, ROLE_NAMES, ROLES } from '@/lib/hall'
+import { listMesses } from '@/lib/money'
 import { addRoomsAction, finishSetup, importRoomsAction, inviteAction, removeMemberAction, saveHallAction, saveModules } from '../actions'
+import { saveChequeLayoutAction, saveMessAction } from '../money-actions'
 
 const STEPS = [
   { key: 'modules', name: 'Modules' },
@@ -17,7 +19,7 @@ const STEPS = [
 export default async function Settings({ params, searchParams }: PageProps<'/c/[cid]/settings'>) {
   const { cid } = await params
   const { step: raw } = await searchParams
-  const { college, has } = await loadCollege(cid)
+  const { college, has, on } = await loadCollege(cid)
   if (!has('admin')) notFound()
   const step = STEPS.find((s) => s.key === raw)?.key ?? 'modules'
   const index = STEPS.findIndex((s) => s.key === step)
@@ -47,8 +49,17 @@ export default async function Settings({ params, searchParams }: PageProps<'/c/[
           </ActionForm>
         </Panel>
       )}
-      {step === 'halls' && <HallsStep cid={cid} />}
-      {step === 'people' && <PeopleStep cid={cid} />}
+      {step === 'modules' && on('payouts') && (
+        <Panel title="Cheque printing" className="mt-6">
+          <p className="mb-4 text-sm text-[var(--muted-ink)]">Payout cheques print on a standard 202 × 92 mm leaf. If your printer places the text off, move it here: positive numbers move right and down.</p>
+          <ActionForm action={saveChequeLayoutAction.bind(null, cid)} submit="Save position" tone="plain" className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Move right (mm)" name="x" type="number" min={-50} max={50} defaultValue={String(college.cheque_offset_x_mm)} />
+            <TextField label="Move down (mm)" name="y" type="number" min={-50} max={50} defaultValue={String(college.cheque_offset_y_mm)} />
+          </ActionForm>
+        </Panel>
+      )}
+      {step === 'halls' && <HallsStep cid={cid} messOn={on('mess')} />}
+      {step === 'people' && <PeopleStep cid={cid} messOn={on('mess')} />}
 
       <div className="mt-8 flex items-center justify-between border-t border-[var(--rule)] pt-6">
         {index > 0 ? <Link className="text-sm text-[var(--muted-ink)] underline" href={`${base}?step=${STEPS[index - 1].key}`}>← {STEPS[index - 1].name}</Link> : <span />}
@@ -64,22 +75,41 @@ export default async function Settings({ params, searchParams }: PageProps<'/c/[
   )
 }
 
-async function HallsStep({ cid }: { cid: string }) {
-  const halls = await asMe((db) => listHalls(db, cid))
+async function HallsStep({ cid, messOn }: { cid: string; messOn: boolean }) {
+  const { halls, messes } = await asMe(async (db) => ({ halls: await listHalls(db, cid), messes: messOn ? await listMesses(db, cid) : [] }))
   const hallOptions = halls.map((h) => ({ value: h.id, label: h.name }))
+  const messOptions = [{ value: 'none', label: 'No mess' }, ...messes.map((m) => ({ value: m.id, label: m.name }))]
   return (
     <div className="grid gap-6">
+      {messOn && (
+        <Panel title="Messes">
+          <p className="mb-4 text-sm text-[var(--muted-ink)]">Every hall eats at one mess; a mess can serve several halls. The monthly rate is each resident’s starting mess charge.</p>
+          {messes.map((m) => (
+            <ActionForm key={m.id} action={saveMessAction.bind(null, cid, m.id)} submit="Save mess" tone="plain" className="mb-4 grid gap-4 border-b border-[var(--rule)] pb-4 md:grid-cols-3 md:items-end">
+              <TextField label={`Name · serves ${m.halls.join(', ') || 'no hall yet'}`} name="name" defaultValue={m.name} required />
+              <TextField label="Monthly rate (₹)" name="monthly_rate" type="number" min={0} step="1" defaultValue={String(m.monthly_rate)} />
+              <TextField label="Cheque payee" name="payee_name" defaultValue={m.payee_name ?? ''} placeholder="Caterer’s name on the cheque" />
+            </ActionForm>
+          ))}
+          <ActionForm action={saveMessAction.bind(null, cid, undefined)} submit="Add mess" className="grid gap-4 md:grid-cols-3 md:items-end">
+            <TextField label="New mess name" name="name" required placeholder="e.g. Central Mess" />
+            <TextField label="Monthly rate (₹)" name="monthly_rate" type="number" min={0} step="1" placeholder="0" />
+            <TextField label="Cheque payee" name="payee_name" placeholder="Caterer’s name on the cheque" />
+          </ActionForm>
+        </Panel>
+      )}
       {halls.length ? halls.map((h) => (
         <Panel key={h.id}>
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="text-lg font-semibold">{h.name}</h2>
             <span className="mono-label">{h.rooms} rooms · {h.beds} beds · {h.occupied} occupied</span>
           </div>
-          <ActionForm action={saveHallAction.bind(null, cid, h.id)} submit="Save hall" tone="plain" className="grid gap-4 md:grid-cols-4 md:items-end">
+          <ActionForm action={saveHallAction.bind(null, cid, h.id)} submit="Save hall" tone="plain" className={`grid gap-4 md:items-end ${messOn ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
             <TextField label="Name" name="name" defaultValue={h.name} required />
             <TextField label="Single room rent (₹/month)" name="rent_single" type="number" min={0} step="1" defaultValue={String(h.rent_single)} />
             <TextField label="Twin room rent (₹/month)" name="rent_twin" type="number" min={0} step="1" defaultValue={String(h.rent_twin)} />
             <TextField label="Amenity charge (₹/month)" name="amenity_charge" type="number" min={0} step="1" defaultValue={String(h.amenity_charge)} />
+            {messOn && <SelectField label="Eats at" name="mess" options={messOptions} defaultValue={h.mess_id ?? 'none'} />}
           </ActionForm>
         </Panel>
       )) : <Empty>No halls yet. Add the first one below.</Empty>}
@@ -89,10 +119,11 @@ async function HallsStep({ cid }: { cid: string }) {
           <ActionForm action={saveHallAction.bind(null, cid, undefined)} submit="Add hall">
             <TextField label="Name" name="name" required placeholder="e.g. Nilgiri Hall" />
             <div className="grid grid-cols-3 gap-3">
-              <TextField label="Single rent ₹" name="rent_single" type="number" min={0} defaultValue="0" />
-              <TextField label="Twin rent ₹" name="rent_twin" type="number" min={0} defaultValue="0" />
-              <TextField label="Amenities ₹" name="amenity_charge" type="number" min={0} defaultValue="0" />
+              <TextField label="Single rent ₹" name="rent_single" type="number" min={0} placeholder="0" />
+              <TextField label="Twin rent ₹" name="rent_twin" type="number" min={0} placeholder="0" />
+              <TextField label="Amenities ₹" name="amenity_charge" type="number" min={0} placeholder="0" />
             </div>
+            {messOn && messes.length > 0 && <SelectField label="Eats at" name="mess" options={messOptions} defaultValue="none" />}
           </ActionForm>
         </Panel>
         <Panel title="Add rooms">
@@ -117,8 +148,10 @@ async function HallsStep({ cid }: { cid: string }) {
   )
 }
 
-async function PeopleStep({ cid }: { cid: string }) {
-  const { members, invites, halls } = await asMe(async (db) => ({ ...(await listPeople(db, cid)), halls: await listHalls(db, cid) }))
+async function PeopleStep({ cid, messOn }: { cid: string; messOn: boolean }) {
+  const { members, invites, halls, messes } = await asMe(async (db) => ({
+    ...(await listPeople(db, cid)), halls: await listHalls(db, cid), messes: messOn ? await listMesses(db, cid) : [],
+  }))
   const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
   return (
     <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
@@ -156,8 +189,9 @@ async function PeopleStep({ cid }: { cid: string }) {
         <p className="mb-4 text-sm text-[var(--muted-ink)]">Students get their invite when they are admitted. Here you invite the people who run the halls.</p>
         <ActionForm action={inviteAction.bind(null, cid)} submit="Create invite">
           <TextField label="Email" name="email" type="email" required />
-          <SelectField label="Role" name="role" options={ROLES.filter((r) => r !== 'student').map((r) => ({ value: r, label: ROLE_NAMES[r] }))} defaultValue="hall_warden" />
+          <SelectField label="Role" name="role" options={ROLES.filter((r) => r !== 'student' && (messOn || r !== 'mess_manager')).map((r) => ({ value: r, label: ROLE_NAMES[r] }))} defaultValue="hall_warden" />
           <SelectField label="Hall (for wardens and clerks)" name="hall" options={halls.map((h) => ({ value: h.id, label: h.name }))} placeholder="Choose a hall" />
+          {messOn && <SelectField label="Mess (for mess managers)" name="mess" options={messes.map((m) => ({ value: m.id, label: m.name }))} placeholder="Choose a mess" />}
         </ActionForm>
       </Panel>
     </div>

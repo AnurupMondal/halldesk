@@ -5,13 +5,14 @@ import { asSystem } from './db'
 import { withRequirements } from './modules'
 import { parseRoomRange } from './rooms'
 
-export const ROLES = ['admin', 'controlling_warden', 'hall_warden', 'hall_clerk', 'student'] as const
+export const ROLES = ['admin', 'controlling_warden', 'hall_warden', 'hall_clerk', 'mess_manager', 'student'] as const
 export type Role = (typeof ROLES)[number]
 export const ROLE_NAMES: Record<Role, string> = {
   admin: 'College admin',
   controlling_warden: 'Controlling warden',
   hall_warden: 'Hall warden',
   hall_clerk: 'Hall clerk',
+  mess_manager: 'Mess manager',
   student: 'Student',
 }
 export const HALL_ROLES: Role[] = ['hall_warden', 'hall_clerk']
@@ -38,29 +39,31 @@ export async function myColleges(db: Db) {
 }
 
 export async function myRoles(db: Db, collegeId: string) {
-  const { rows } = await db.query(`select role, hall_id from memberships where college_id = $1 and user_id = app.uid()`, [collegeId])
-  return rows as { role: Role; hall_id: string | null }[]
+  const { rows } = await db.query(`select role, hall_id, mess_id from memberships where college_id = $1 and user_id = app.uid()`, [collegeId])
+  return rows as { role: Role; hall_id: string | null; mess_id: string | null }[]
 }
 
 export async function getCollege(db: Db, collegeId: string) {
-  const { rows } = await db.query(`select id, name, modules, setup_done, fy_start_month from colleges where id = $1`, [collegeId])
-  return rows[0] as { id: string; name: string; modules: string[]; setup_done: boolean; fy_start_month: number } | undefined
+  const { rows } = await db.query(`select id, name, modules, setup_done, fy_start_month, cheque_offset_x_mm, cheque_offset_y_mm from colleges where id = $1`, [collegeId])
+  return rows[0] as { id: string; name: string; modules: string[]; setup_done: boolean; fy_start_month: number; cheque_offset_x_mm: number; cheque_offset_y_mm: number } | undefined
 }
 
-export async function updateCollege(db: Db, collegeId: string, patch: { name?: string; modules?: string[]; setup_done?: boolean }) {
+export async function updateCollege(db: Db, collegeId: string, patch: { name?: string; modules?: string[]; setup_done?: boolean; cheque_offset_x_mm?: number; cheque_offset_y_mm?: number }) {
   const { rowCount } = await db.query(`
-    update colleges set name = coalesce($2, name), modules = coalesce($3, modules), setup_done = coalesce($4, setup_done)
-    where id = $1`, [collegeId, patch.name?.trim() || null, patch.modules ? withRequirements(patch.modules) : null, patch.setup_done ?? null])
+    update colleges set name = coalesce($2, name), modules = coalesce($3, modules), setup_done = coalesce($4, setup_done),
+      cheque_offset_x_mm = coalesce($5, cheque_offset_x_mm), cheque_offset_y_mm = coalesce($6, cheque_offset_y_mm)
+    where id = $1`, [collegeId, patch.name?.trim() || null, patch.modules ? withRequirements(patch.modules) : null, patch.setup_done ?? null,
+    patch.cheque_offset_x_mm ?? null, patch.cheque_offset_y_mm ?? null])
   if (!rowCount) throw new Error('Only the college admin can change settings')
 }
 
 // Halls and rooms -------------------------------------------------------
 
-export type HallInput = { name: string; rent_single: number; rent_twin: number; amenity_charge: number }
+export type HallInput = { name: string; rent_single: number; rent_twin: number; amenity_charge: number; mess_id?: string | null }
 
 export async function listHalls(db: Db, collegeId: string) {
   const { rows } = await db.query(`
-    select h.id, h.name, h.rent_single::float, h.rent_twin::float, h.amenity_charge::float,
+    select h.id, h.name, h.rent_single::float, h.rent_twin::float, h.amenity_charge::float, h.mess_id,
            count(r.id)::int as rooms,
            coalesce(sum(case r.type when 'twin' then 2 else 1 end), 0)::int as beds,
            coalesce(sum(app.room_taken(r.id)), 0)::int as occupied
@@ -70,10 +73,12 @@ export async function listHalls(db: Db, collegeId: string) {
 }
 
 export async function saveHall(db: Db, collegeId: string, input: HallInput, hallId?: string) {
-  const values = [input.name.trim(), input.rent_single, input.rent_twin, input.amenity_charge]
+  const values = [input.name.trim(), input.rent_single, input.rent_twin, input.amenity_charge, input.mess_id || null]
+  // mess_id undefined means the form had no mess field (Mess off), so the hall keeps its mess.
   const { rows } = hallId
-    ? await db.query(`update halls set name=$3, rent_single=$4, rent_twin=$5, amenity_charge=$6 where id=$2 and college_id=$1 returning id`, [collegeId, hallId, ...values])
-    : await db.query(`insert into halls(college_id, name, rent_single, rent_twin, amenity_charge) values ($1,$2,$3,$4,$5) returning id`, [collegeId, ...values])
+    ? await db.query(`update halls set name=$3, rent_single=$4, rent_twin=$5, amenity_charge=$6,
+        mess_id = case when $8 then $7::uuid else mess_id end where id=$2 and college_id=$1 returning id`, [collegeId, hallId, ...values, input.mess_id !== undefined])
+    : await db.query(`insert into halls(college_id, name, rent_single, rent_twin, amenity_charge, mess_id) values ($1,$2,$3,$4,$5,$6) returning id`, [collegeId, ...values])
   if (!rows[0]) throw new Error('Only the college admin can change halls')
   return rows[0].id as string
 }
@@ -154,7 +159,7 @@ export async function getStudent(db: Db, collegeId: string, studentId: string) {
   } as {
     id: string; name: string; email: string; contact_number: string | null; permanent_address: string | null
     parent_email: string | null; admission_note_ref: string | null; admitted_on: Date; has_photo: boolean; has_account: boolean
-    allotments: { id: string; start_date: Date; end_date: Date | null; room: string; type: string; hall: string }[]
+    allotments: { id: string; start_date: Date; end_date: Date | null; room: string; type: string; hall: string; hall_id: string }[]
     current?: { room: string; type: string; hall: string; hall_id: string; start_date: Date }
     invite?: { token: string; accepted_at: Date | null }
   }
@@ -177,19 +182,19 @@ export async function vacateRoom(db: Db, studentId: string) {
 
 // People and invites ----------------------------------------------------
 
-export async function createInvite(db: Db, collegeId: string, email: string, role: Role, opts: { hallId?: string; studentId?: string } = {}) {
+export async function createInvite(db: Db, collegeId: string, email: string, role: Role, opts: { hallId?: string; studentId?: string; messId?: string } = {}) {
   const { rows } = await db.query(`
-    insert into invites(college_id, email, role, hall_id, student_id) values ($1, lower($2), $3, $4, $5) returning token`,
-    [collegeId, email.trim(), role, opts.hallId ?? null, opts.studentId ?? null])
+    insert into invites(college_id, email, role, hall_id, student_id, mess_id) values ($1, lower($2), $3, $4, $5, $6) returning token`,
+    [collegeId, email.trim(), role, opts.hallId ?? null, opts.studentId ?? null, opts.messId ?? null])
   return rows[0].token as string
 }
 
 export async function listPeople(db: Db, collegeId: string) {
   const members = await db.query(`
-    select m.id, m.name, m.email, m.role, h.name as hall from memberships m left join halls h on h.id = m.hall_id
+    select m.id, m.name, m.email, m.role, coalesce(h.name, x.name) as hall from memberships m left join halls h on h.id = m.hall_id left join messes x on x.id = m.mess_id
     where m.college_id = $1 and m.role <> 'student' order by m.role, m.name`, [collegeId])
   const invites = await db.query(`
-    select i.id, i.email, i.role, i.token, h.name as hall from invites i left join halls h on h.id = i.hall_id
+    select i.id, i.email, i.role, i.token, coalesce(h.name, x.name) as hall from invites i left join halls h on h.id = i.hall_id left join messes x on x.id = i.mess_id
     where i.college_id = $1 and i.accepted_at is null and i.role <> 'student' order by i.created_at desc`, [collegeId])
   return { members: members.rows, invites: invites.rows } as {
     members: { id: string; name: string | null; email: string | null; role: Role; hall: string | null }[]
@@ -211,8 +216,8 @@ export async function acceptInvite(token: string, user: { id: string; name: stri
     if (inv.accepted_at) throw new Error('This invite has already been used')
     if (inv.email.toLowerCase() !== user.email.toLowerCase()) throw new Error(`This invite is for ${inv.email}. Sign in with that email address.`)
     await c.query(`
-      insert into memberships(college_id, user_id, role, hall_id, name, email) values ($1, $2, $3, $4, $5, $6)
-      on conflict do nothing`, [inv.college_id, user.id, inv.role, inv.hall_id, user.name, user.email])
+      insert into memberships(college_id, user_id, role, hall_id, mess_id, name, email) values ($1, $2, $3, $4, $5, $6, $7)
+      on conflict do nothing`, [inv.college_id, user.id, inv.role, inv.hall_id, inv.mess_id, user.name, user.email])
     if (inv.student_id) await c.query(`update students set user_id = $1 where id = $2`, [user.id, inv.student_id])
     await c.query(`update invites set accepted_at = now() where id = $1`, [inv.id])
     return inv.college_id as string
@@ -222,8 +227,9 @@ export async function acceptInvite(token: string, user: { id: string; name: stri
 export async function getInvite(token: string) {
   return asSystem(async (c) => {
     const { rows } = await c.query(`
-      select i.email, i.role, i.accepted_at, c.name as college, h.name as hall
-      from invites i join colleges c on c.id = i.college_id left join halls h on h.id = i.hall_id where i.token = $1`, [token])
+      select i.email, i.role, i.accepted_at, c.name as college, coalesce(h.name, x.name) as hall
+      from invites i join colleges c on c.id = i.college_id left join halls h on h.id = i.hall_id
+      left join messes x on x.id = i.mess_id where i.token = $1`, [token])
     return rows[0] as { email: string; role: Role; accepted_at: Date | null; college: string; hall: string | null } | undefined
   })
 }
@@ -250,9 +256,14 @@ export async function auditLog(db: Db, collegeId: string, limit = 100) {
 /** Turns database errors into sentences a person can act on. */
 export function friendly(e: unknown): Error {
   const err = e as { code?: string; message?: string; constraint?: string }
-  if (err.code === '42501') return new Error('You do not have permission to do that')
+  // Our own checks raise 42501 with a sentence; Postgres's own permission errors are not for people.
+  if (err.code === '42501') return new Error(err.message && !/permission denied|row-level security/.test(err.message) ? err.message : 'You do not have permission to do that')
   if (err.code === '23505') {
     if (err.constraint === 'one_active_allotment') return new Error('This student already has a room')
+    if (err.constraint === 'one_bill_run') return new Error('This month’s bill has already been run for this hall')
+    if (err.constraint === 'one_mess_bill') return new Error('This month’s mess bill has already been finalised')
+    if (err.constraint === 'one_payout') return new Error('This month’s payout has already been prepared')
+    if (err.constraint === 'payment_reversals_pkey') return new Error('This payment has already been reversed')
     return new Error('That already exists')
   }
   if (err.code === '23514' || err.code === 'P0001') return new Error(err.message ?? 'Not allowed')
