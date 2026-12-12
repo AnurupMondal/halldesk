@@ -1,0 +1,62 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { GlassButton } from '@/components/liquid-glass'
+import { ActionForm, FileField } from '@/components/form'
+import { Empty, PageTitle, Panel } from '@/components/shell'
+import { asMe, loadCollege } from '@/lib/college'
+import { listHalls, listStudents } from '@/lib/hall'
+import { importStudentsAction } from '../actions'
+
+export default async function Students({ params, searchParams }: PageProps<'/c/[cid]/students'>) {
+  const { cid } = await params
+  const sp = await searchParams
+  const q = typeof sp.q === 'string' ? sp.q : ''
+  const hallId = typeof sp.hall === 'string' && sp.hall ? sp.hall : undefined
+  const { isStaff, canAdmit } = await loadCollege(cid)
+  if (!isStaff) notFound()
+  const { students, halls } = await asMe(async (db) => ({ students: await listStudents(db, cid, { q, hallId }), halls: await listHalls(db, cid) }))
+
+  return (
+    <>
+      <PageTitle label={`${students.length} shown`} bold="Students" />
+      <form className="mb-6 flex flex-wrap items-center gap-3" role="search">
+        <input name="q" defaultValue={q} placeholder="Search by name or email" aria-label="Search students"
+          className="h-12 min-w-64 flex-1 rounded-full border border-[var(--rule)] bg-white/80 px-5 text-[15px] outline-none focus:border-[var(--accent-ink)]" />
+        <select name="hall" defaultValue={hallId ?? ''} aria-label="Hall" className="h-12 rounded-full border border-[var(--rule)] bg-white/80 px-4 text-[15px]">
+          <option value="">All halls</option>
+          {halls.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+        </select>
+        <GlassButton type="submit" size="lg">Search</GlassButton>
+        {canAdmit && <GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white"><Link href={`/c/${cid}/students/new`}>Admit a student</Link></GlassButton>}
+      </form>
+
+      <Panel>
+        {students.length ? (
+          <table className="w-full text-left text-[15px]">
+            <thead><tr className="mono-label"><th className="pb-2 font-normal">Name</th><th className="pb-2 font-normal">Hall</th><th className="pb-2 font-normal">Room</th><th className="hidden pb-2 font-normal md:table-cell">Contact</th><th className="pb-2 font-normal">Account</th></tr></thead>
+            <tbody>
+              {students.map((s) => (
+                <tr key={s.id} className="border-t border-[var(--rule)]">
+                  <td className="py-3"><Link className="font-medium hover:text-[var(--accent-ink)]" href={`/c/${cid}/students/${s.id}`}>{s.name}</Link><div className="text-xs text-[var(--muted-ink)]">{s.email}</div></td>
+                  <td>{s.hall ?? <span className="text-[var(--muted-ink)]">—</span>}</td>
+                  <td className="tabular-nums">{s.room ?? <span className="text-amber-700">Needs a room</span>}</td>
+                  <td className="hidden md:table-cell">{s.contact_number ?? '—'}</td>
+                  <td className="mono-label">{s.has_account ? 'Joined' : 'Invited'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <Empty>No students match. {canAdmit && 'Admit one, or import a spreadsheet below.'}</Empty>}
+      </Panel>
+
+      {canAdmit && (
+        <Panel title="Import students from a spreadsheet" className="mt-6">
+          <ActionForm action={importStudentsAction.bind(null, cid)} submit="Import students" tone="plain">
+            <FileField label="CSV file" name="file" accept=".csv,text/csv"
+              hint="Columns: name, email, contact_number, permanent_address, parent_email, admission_note_ref, hall, room. Hall and room are optional; if given, the room is allotted. Nothing is saved if any row has a problem." />
+          </ActionForm>
+        </Panel>
+      )}
+    </>
+  )
+}

@@ -1,69 +1,44 @@
-import Image from "next/image";
+import Link from 'next/link'
+import { ActionForm, TextField } from '@/components/form'
+import { PageTitle, Panel } from '@/components/shell'
+import { TopBar } from '@/components/top-bar'
+import { withUser } from '@/lib/db'
+import { myColleges, ROLE_NAMES } from '@/lib/hall'
+import { requireUser } from '@/lib/session'
+import { createCollegeAction } from './actions'
 
-export default function Home() {
+export default async function Home() {
+  const user = await requireUser()
+  const colleges = await withUser(user.id, 'web', myColleges)
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+    <>
+      <TopBar user={user} />
+      <main className="mx-auto w-full max-w-6xl px-6 py-14">
+        <PageTitle label={`Signed in as ${user.name}`} light="Your" bold="colleges">
+          {colleges.length ? 'Open a college to continue.' : 'You are not part of a college yet. Open the invite link you were sent, or set up a new college below.'}
+        </PageTitle>
+
+        <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
+          <div className="grid content-start gap-3">
+            {colleges.map((c) => (
+              <Link key={c.id} href={`/c/${c.id}`} className="group flex items-center justify-between rounded-3xl border border-[var(--rule)] bg-white/75 p-6 hover:border-[var(--accent-ink)]">
+                <div>
+                  <div className="text-xl font-semibold tracking-tight">{c.name}</div>
+                  <div className="mono-label mt-1">{c.roles.map((r) => ROLE_NAMES[r]).join(' · ')}</div>
+                </div>
+                <span className="text-[var(--muted-ink)] group-hover:text-[var(--accent-ink)]">Open →</span>
+              </Link>
+            ))}
+          </div>
+          <Panel title="Set up a new college">
+            <p className="mb-4 text-sm text-[var(--muted-ink)]">You become its admin and choose its modules, halls and rules next.</p>
+            <ActionForm action={createCollegeAction} submit="Create college">
+              <TextField label="College name" name="name" required placeholder="e.g. Riverside Institute of Technology" />
+            </ActionForm>
+          </Panel>
         </div>
       </main>
-    </div>
-  );
+    </>
+  )
 }

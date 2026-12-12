@@ -1,0 +1,82 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { GlassButton } from '@/components/liquid-glass'
+import { ActionForm, CopyLink, SelectField } from '@/components/form'
+import { Empty, Fact, PageTitle, Panel } from '@/components/shell'
+import { asMe, isUuid, loadCollege } from '@/lib/college'
+import { getStudent, listRooms } from '@/lib/hall'
+import { allotAction, vacateAction } from '../../actions'
+
+const date = (d: Date | null) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+
+export default async function StudentPage({ params }: PageProps<'/c/[cid]/students/[sid]'>) {
+  const { cid, sid } = await params
+  if (!isUuid(sid)) notFound()
+  const { has, hallIds } = await loadCollege(cid)
+  const { s, rooms } = await asMe(async (db) => ({ s: await getStudent(db, cid, sid), rooms: await listRooms(db, cid, { vacantOnly: true }) }))
+  if (!s) notFound()
+  const canAllot = has('admin') || (has('hall_clerk') && (!s.current || hallIds.includes(s.current.hall_id)))
+  const myRooms = has('admin') ? rooms : rooms.filter((r) => hallIds.includes(r.hall_id))
+  const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
+
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-6">
+        <PageTitle label={s.admission_note_ref ? `Admission ${s.admission_note_ref}` : 'Student'} bold={s.name}>
+          {s.current ? `${s.current.hall}, room ${s.current.room}` : 'No room yet'}
+        </PageTitle>
+        {s.has_photo && (
+          // eslint-disable-next-line @next/next/no-img-element -- served from our own route, sizes vary
+          <img src={`/c/${cid}/students/${sid}/photo`} alt={`Photograph of ${s.name}`} className="h-32 w-28 rounded-2xl border border-[var(--rule)] object-cover" />
+        )}
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Panel title="Details">
+          <Fact label="Email">{s.email}</Fact>
+          <Fact label="Contact">{s.contact_number ?? '—'}</Fact>
+          <Fact label="Parent email">{s.parent_email ?? '—'}</Fact>
+          <Fact label="Permanent address"><span className="whitespace-pre-line">{s.permanent_address ?? '—'}</span></Fact>
+          <Fact label="Admitted">{date(s.admitted_on)}</Fact>
+          <Fact label="Account">{s.has_account ? 'Joined' : 'Not yet joined'}</Fact>
+          {!s.has_account && s.invite && !s.invite.accepted_at && (
+            <div className="mt-3 text-sm text-[var(--muted-ink)]">Send them this link to create their account:<CopyLink url={`${origin}/invite/${s.invite.token}`} /></div>
+          )}
+        </Panel>
+
+        <Panel title="Room">
+          {s.current ? (
+            <>
+              <Fact label="Hall">{s.current.hall}</Fact>
+              <Fact label="Room">{s.current.room} · {s.current.type}</Fact>
+              <Fact label="Since">{date(s.current.start_date)}</Fact>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${sid}/letter`}>Allotment letter</Link></GlassButton>
+                {canAllot && (
+                  <form action={async () => { 'use server'; await vacateAction(cid, sid) }}>
+                    <GlassButton type="submit" size="md">Vacate room</GlassButton>
+                  </form>
+                )}
+              </div>
+            </>
+          ) : <Empty>No room allotted.</Empty>}
+
+          {canAllot && (
+            <div className="mt-6 border-t border-[var(--rule)] pt-6">
+              <ActionForm action={allotAction.bind(null, cid, sid)} submit={s.current ? 'Move to this room' : 'Allot room'}>
+                <SelectField label={s.current ? 'Move to another room' : 'Allot a room'} name="room" placeholder={myRooms.length ? 'Choose a vacant room' : 'No vacant rooms'}
+                  options={myRooms.map((r) => ({ value: r.id, label: `${r.hall} · ${r.number} · ${r.type} · ${r.capacity - r.taken} free` }))} />
+              </ActionForm>
+            </div>
+          )}
+        </Panel>
+
+        <Panel title="Room history" className="md:col-span-2">
+          {s.allotments.length ? s.allotments.map((a) => (
+            <Fact key={a.id} label={`${date(a.start_date)} – ${a.end_date ? date(a.end_date) : 'now'}`}>{a.hall}, room {a.room}</Fact>
+          )) : <Empty>No allotments yet.</Empty>}
+        </Panel>
+      </div>
+    </>
+  )
+}
