@@ -139,7 +139,7 @@ export async function listStudents(db: Db, collegeId: string, opts: { hallId?: s
     left join halls h on h.id = a.hall_id
     where s.college_id = $1
       and ($2::uuid is null or a.hall_id = $2)
-      and ($3::text is null or s.name ilike '%' || $3 || '%' or s.email ilike '%' || $3 || '%')
+      and ($3::text is null or s.name ilike '%' || $3 || '%' or (${CONTACT_OK} and s.email ilike '%' || $3 || '%'))
       and (not $4 or a.id is null)
     order by s.name limit 500`, [collegeId, opts.hallId ?? null, opts.q?.trim() || null, !!opts.unallotted])
   return rows as { id: string; name: string; email: string | null; contact_number: string | null; has_account: boolean; hall_id: string | null; hall: string | null; room: string | null }[]

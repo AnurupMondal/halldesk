@@ -13,7 +13,7 @@ const hours = (h: number | null) => (h == null ? '—' : h < 48 ? `${h} h` : `${
 /** A caterer's scorecards, shared by them with another college. Any signed-in account may read it. */
 export default async function SharedScorecard({ params }: PageProps<'/scorecard/[token]'>) {
   const { token } = await params
-  const user = await requireUser()
+  const user = await requireUser(`/scorecard/${token}`)
   const months = await withUser(user.id, 'web', (db) => sharedScorecard(db, token))
   const first = months[0]
   const rated = months.reduce((t, m) => t + m.rated, 0)

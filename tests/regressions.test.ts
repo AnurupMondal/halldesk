@@ -1,0 +1,73 @@
+// Regressions for bugs found in review: each test failed before its fix.
+import { afterAll, beforeAll, expect, it } from 'vitest'
+import { pool, withUser } from '@/lib/db'
+import { migrate } from '@/lib/migrate'
+import { MODULES } from '@/lib/modules'
+import * as hall from '@/lib/hall'
+import * as money from '@/lib/money'
+import * as meals from '@/lib/meals'
+
+const admin = { id: 'r-admin', name: 'Asha Admin', email: 'asha@example.test' }
+const clerk = { id: 'r-clerk', name: 'Ravi Clerk', email: 'ravi@example.test' }
+const cook = { id: 'r-cook', name: 'Kumar Mess', email: 'kumar@example.test' }
+const kid = { id: 'r-kid', name: 'Anil', email: 'anil.secret@example.test' }
+const now = new Date()
+const month = new Date(Date.UTC(now.getFullYear(), now.getMonth() - 1, 1)).toISOString().slice(0, 10)
+const day = (n: number) => `${month.slice(0, 8)}${String(n).padStart(2, '0')}`
+let college = '', nilgiri = '', other = '', mess = '', anil = '', bina = ''
+const as = <T>(u: { id: string }, fn: Parameters<typeof withUser<T>>[2]) => withUser(u.id, 'web', fn)
+
+beforeAll(async () => {
+  await pool.query('drop schema if exists public cascade; drop schema if exists app cascade; create schema public;')
+  await migrate(pool)
+  college = await hall.createCollege(admin, 'Regression College')
+  await withUser(admin.id, 'web', (db) => hall.updateCollege(db, college, { modules: MODULES.map((x) => x.key) }))
+  await as(admin, async (db) => {
+    mess = await money.saveMess(db, college, { name: 'Central Mess', monthly_rate: 3100, payee_name: 'K' })
+    nilgiri = await hall.saveHall(db, college, { name: 'Nilgiri', rent_single: 4000, rent_twin: 3000, amenity_charge: 600, mess_id: mess })
+    other = await hall.saveHall(db, college, { name: 'Other', rent_single: 4000, rent_twin: 3000, amenity_charge: 600, mess_id: mess })
+    await hall.addRooms(db, college, nilgiri, '101-102', 'single')
+    await hall.addRooms(db, college, other, '501-502', 'single')
+    anil = (await hall.admitStudent(db, college, { name: 'Anil', email: kid.email })).id
+    bina = (await hall.admitStudent(db, college, { name: 'Bina', email: 'bina@example.test' })).id
+  })
+  const add = (u: { id: string; name: string }, role: string, hallId: string | null, messId: string | null = null) =>
+    pool.query(`insert into memberships(college_id, user_id, role, hall_id, mess_id, name) values ($1,$2,$3,$4,$5,$6)`, [college, u.id, role, hallId, messId, u.name])
+  await add(clerk, 'hall_clerk', nilgiri); await add(cook, 'mess_manager', null, mess); await add(kid, 'student', null)
+  await pool.query(`update students set user_id = $1 where id = $2`, [kid.id, anil])
+  const room = async (n: string) => (await pool.query(`select id from rooms where number = $1`, [n])).rows[0].id
+  await pool.query(`insert into allotments(student_id, room_id, start_date) values ($1, $2, $3)`, [anil, await room('101'), day(1)])
+  // Bina: nilgiri days 1-5, gone, back in Other from 20th; approved leave 3..14 (never marked out)
+  await pool.query(`insert into allotments(student_id, room_id, start_date, end_date) values ($1, $2, $3, $4)`, [bina, await room('102'), day(1), day(5)])
+  await pool.query(`insert into allotments(student_id, room_id, start_date) values ($1, $2, $3)`, [bina, await room('501'), day(20)])
+  await pool.query(`insert into leaves(college_id, student_id, hall_id, from_date, to_date, reason, status) values ($1,$2,$3,$4,$5,'x','approved')`, [college, bina, other, day(3), day(14)])
+})
+afterAll(() => pool.end())
+
+it('a mess manager cannot find a student by an email hidden from them', async () => {
+  expect(await as(cook, (db) => hall.listStudents(db, college, { q: 'anil.secret@' }))).toEqual([])
+  expect(await as(cook, (db) => hall.listStudents(db, college, { q: 'Anil' }))).toHaveLength(1)
+  expect(await as(clerk, (db) => hall.listStudents(db, college, { q: 'anil.secret@' }))).toHaveLength(1)
+})
+
+it('counts rebate only for leave days the student was resident, stay by stay', async () => {
+  const [bina] = (await as(cook, (db) => money.messPreview(db, mess, month))).filter((l) => l.name === 'Bina')
+  expect(bina.rebate_days).toBe(2)  // leave 3rd-14th; resident 1st-4th and from the 20th
+})
+
+it('a shared scorecard link dies when its sharer stops running the mess', async () => {
+  const t = await as(cook, (db) => meals.shareScorecard(db, mess))
+  expect((await as(admin, (db) => meals.sharedScorecard(db, t))).length).toBeGreaterThan(0)
+  await pool.query(`delete from memberships where user_id = $1`, [cook.id])
+  expect(await as(admin, (db) => meals.sharedScorecard(db, t))).toEqual([])
+  await pool.query(`insert into memberships(college_id, user_id, role, mess_id, name) values ($1, $2, 'mess_manager', $3, $4)`, [college, cook.id, mess, cook.name])
+})
+
+it('the hall clerk can still open a receipt after the payer moves to another hall', async () => {
+  await as(clerk, (db) => money.finaliseBillRun(db, nilgiri, month))
+  const p = await as(clerk, (db) => money.recordPayment(db, anil, { amount: 100, method: 'cash', received_on: day(20) }))
+  await pool.query(`update allotments set end_date = current_date where student_id = $1 and end_date is null`, [anil])
+  await pool.query(`insert into allotments(student_id, room_id) values ($1, (select id from rooms where number = '502'))`, [anil])
+  expect((await as(clerk, (db) => money.receiptRegister(db, college, nilgiri, p.fy))).map((l) => l.payer)).toEqual(['Anil'])
+  expect(await as(clerk, (db) => money.getReceipt(db, college, p.id))).toMatchObject({ student: 'Anil', amount: 100 })
+})

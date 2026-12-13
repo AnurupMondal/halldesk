@@ -143,9 +143,9 @@ export async function listPayments(db: Db, studentId: string) {
 export async function getReceipt(db: Db, collegeId: string, paymentId: string) {
   const { rows } = await db.query(`
     select p.id, p.student_id, p.amount::float, p.method, p.reference, p.received_on, p.fy, p.receipt_no, p.created_at,
-           s.name as student, s.admission_note_ref, h.name as hall, c.name as college,
+           coalesce(s.name, app.payer_name(p.id)) as student, s.admission_note_ref, h.name as hall, c.name as college,
            coalesce(m.name, m.email) as received_by, r.reason as reversed_reason, r.reversed_at
-    from payments p join students s on s.id = p.student_id join halls h on h.id = p.hall_id join colleges c on c.id = p.college_id
+    from payments p left join students s on s.id = p.student_id join halls h on h.id = p.hall_id join colleges c on c.id = p.college_id  -- left: a payer who moved hall is hidden from this hall's clerk
     left join lateral (select name, email from memberships where user_id = p.received_by and college_id = p.college_id limit 1) m on true
     left join payment_reversals r on r.payment_id = p.id
     where p.id = $1 and p.college_id = $2`, [paymentId, collegeId])

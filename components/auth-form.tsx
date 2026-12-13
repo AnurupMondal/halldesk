@@ -25,7 +25,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       : await authClient.signUp.email({ email, password, name: String(f.get('name')) })
     setPending(false)
     if (error) return setError(error.message ?? 'That did not work. Try again.')
-    if (!params.get('sig')) window.location.assign(next.startsWith('/') ? next : '/') // no agent flow: go on in the app
+    if (!params.get('sig')) window.location.assign(/^\/(?![\/\\])/.test(next) ? next : '/') // no agent flow: go on in the app; same-site paths only, as '//x' and '/\x' leave the site
   }
 
   const other = `${mode === 'sign-in' ? '/sign-up' : '/sign-in'}?${params.toString()}`

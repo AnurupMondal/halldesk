@@ -11,12 +11,13 @@ import { asSystem } from '@/lib/db'
 async function disconnect(id: string, clientId: string) {
   'use server'
   const user = await requireUser()
-  await auth.api.deleteOAuthConsent({ body: { id }, headers: await headers() })
   // Deleting the consent leaves the agent's refresh token working, so it could keep getting new
-  // access tokens. Revoke its tokens too; an access token already issued lapses within ten minutes.
+  // access tokens. Revoke its tokens first, so a failed consent delete can't leave them live;
+  // an access token already issued lapses within ten minutes. Only this user's tokens are touched.
   await asSystem((c) => c.query(`
     with r as (delete from "oauthRefreshToken" where "clientId" = $1 and "userId" = $2)
     delete from "oauthAccessToken" where "clientId" = $1 and "userId" = $2`, [clientId, user.id]))
+  await auth.api.deleteOAuthConsent({ body: { id }, headers: await headers() })
   revalidatePath('/agents')
 }
 
