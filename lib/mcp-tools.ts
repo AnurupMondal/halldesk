@@ -32,7 +32,7 @@ export function buildServer(userId: string) {
   // caller's own row-level security.
   const owners: Record<string, [table: string, what: string]> = {
     student_id: ['students', 'student'], hall_id: ['halls', 'hall'], mess_id: ['messes', 'mess'], room_id: ['rooms', 'room'],
-    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'],
+    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'], guest_room_id: ['guest_rooms', 'guest room'], booking_id: ['guest_bookings', 'guest room booking'],
   }
   const belongs = async (args: Record<string, unknown>, db: Parameters<Parameters<typeof withUser>[2]>[0]) => {
     if (typeof args.college_id !== 'string') return
@@ -192,6 +192,20 @@ export function buildServer(userId: string) {
     async ({ college_id, hall_id, date: d, absent_student_ids }, db) => { await needs(db, college_id, 'leave'); return meals.takeRoll(db, hall_id, d, absent_student_ids) })
   tool('list_updates', 'Your updates in a college, newest first: decisions on your leave, replies to your complaints, room changes and payments received.',
     z.object({ college_id: college }), async ({ college_id }, db) => (await import('./updates')).listUpdates(db, college_id))
+  tool('list_guest_rooms', 'Guest rooms of the college with their nightly rates.', z.object({ college_id: college }),
+    async ({ college_id }, db) => { await needs(db, college_id, 'hall_life'); return life.listGuestRooms(db, college_id) })
+  tool('list_guest_bookings', 'Guest room requests and stays you can see (the hall office: its halls; a student: their own). Open ones unless all=true.',
+    z.object({ college_id: college, all: z.boolean().optional() }),
+    async ({ college_id, all }, db) => { await needs(db, college_id, 'hall_life'); return life.listGuestBookings(db, college_id, { all }) })
+  tool('request_guest_room', 'As a student, ask for a guest room for a visiting relative. to is the day they leave; at most seven nights, up to 90 days ahead.',
+    z.object({ college_id: college, guest_room_id: id('Guest room'), guest_name: z.string().min(1).max(120), relation: z.string().min(1).max(60), phone: z.string().max(20).optional(), from: date(), to: date() }),
+    async ({ college_id, guest_room_id, guest_name, relation, phone, from, to }, db) => {
+      await needs(db, college_id, 'hall_life')
+      return { booking_id: await life.requestGuestRoom(db, { room: guest_room_id, guest: guest_name, relation, phone: phone ?? '', from, to }) }
+    })
+  tool('decide_guest_booking', 'Confirm or decline a guest room request (hall office). Confirming fails if the room is taken for any of those nights; declining needs a note.',
+    z.object({ college_id: college, booking_id: id('Guest room booking'), confirm: z.boolean(), note: z.string().max(300).optional() }),
+    async ({ college_id, booking_id, confirm, note }, db) => { await needs(db, college_id, 'hall_life'); await life.decideGuestBooking(db, booking_id, confirm, note ?? ''); return { ok: true } })
   tool('file_complaint', 'File a complaint as a student: repair, mess (food or hygiene), staff (behaviour, seen only by wardens) or other.',
     z.object({ college_id: college, category: z.enum(['repair', 'mess', 'staff', 'other']), title: z.string().min(1).max(120), details: z.string().optional() }),
     async ({ college_id, ...c }, db) => { await needs(db, college_id, 'complaints'); return { complaint_id: await complaints.fileComplaint(db, college_id, c) } })

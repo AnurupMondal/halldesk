@@ -4,7 +4,7 @@ import { loadCollege } from '@/lib/college'
 export async function LifeTabs({ cid, current }: { cid: string; current: string }) {
   const { isStaff, has } = await loadCollege(cid)
   const tabs = [['', 'Notices and events'], ['lost', 'Lost and found'], ['elections', 'Elections'],
-    ...(isStaff || has('student') ? [['visitors', 'Visitors']] : [])]
+    ...(isStaff || has('student') ? [['visitors', 'Visitors'], ['guests', 'Guest rooms']] : [])]
   return (
     <nav className="no-print mb-8 flex flex-wrap gap-2" aria-label="Hall life sections">
       {tabs.map(([key, name]) => (

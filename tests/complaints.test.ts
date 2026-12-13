@@ -226,3 +226,27 @@ describe('review fixes', () => {
     expect((await pool.query(`select status, note from room_requests where id = $1`, [id2])).rows[0]).toEqual({ status: 'withdrawn', note: 'Moved out of the hall' })
   })
 })
+
+describe('guest rooms', () => {
+  it('lets a student ask, the hall office confirm without double-booking, and take the fee', async () => {
+    const life = await import('@/lib/life')
+    const h = (await pool.query(`select id from halls where name = 'Nilgiri'`)).rows[0].id
+    const t = (await pool.query(`select app.today()::text d`)).rows[0].d
+    const day = (n: number) => meals.addDays(t, n)
+    await expect(as(kid, (db) => life.addGuestRoom(db, college, h, 'G1', 800))).rejects.toThrow()
+    const room = await as(clerk, (db) => life.addGuestRoom(db, college, h, 'G1', 800))
+    const a = await as(kid, (db) => life.requestGuestRoom(db, { room, guest: 'Mrs Kumar', relation: 'Mother', phone: '98765 00000', from: day(3), to: day(5) }))
+    const b = await as(other, (db) => life.requestGuestRoom(db, { room, guest: 'Mr Rao', relation: 'Father', phone: '', from: day(4), to: day(6) }))
+    await expect(as(kid, (db) => life.requestGuestRoom(db, { room, guest: 'X', relation: 'Aunt', phone: '', from: day(-1), to: day(1) }))).rejects.toThrow(/past/)
+    expect((await as(kid, (db) => life.listGuestBookings(db, college))).map((x) => x.guest_name)).toEqual(['Mrs Kumar'])
+    await expect(as(kid, (db) => life.decideGuestBooking(db, a, true, ''))).rejects.toThrow(/Only the hall office/)
+    await as(clerk, (db) => life.decideGuestBooking(db, a, true, ''))
+    await expect(as(warden, (db) => life.decideGuestBooking(db, b, true, ''))).rejects.toThrow(/already taken/)
+    await as(warden, (db) => life.decideGuestBooking(db, b, false, 'Taken those nights'))
+    expect((await as(clerk, (db) => life.listGuestBookings(db, college))).find((x) => x.id === a)).toMatchObject({ status: 'confirmed', fee: 1600 })
+    await as(clerk, (db) => life.markGuestPaid(db, a, 'R-17'))
+    await expect(as(kid, (db) => life.cancelGuestBooking(db, a))).rejects.toThrow(/refund/)
+    const { listUpdates } = await import('@/lib/updates')
+    expect((await as(other, (db) => listUpdates(db, college))).map((u) => u.title)).toContain('Guest room not available')
+  })
+})

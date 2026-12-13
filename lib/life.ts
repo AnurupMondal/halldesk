@@ -143,3 +143,36 @@ export const addCandidate = async (db: Db, electionId: string, post: string, stu
   (await call(db.query(`select app.add_candidate($1, $2, $3, $4) as id`, [electionId, post, studentId, statement ?? null]))).rows[0].id as string
 
 export const castVote = (db: Db, candidateId: string) => call(db.query(`select app.cast_vote($1)`, [candidateId]))
+
+// Guest rooms -------------------------------------------------------------------------------
+
+export type GuestRoom = { id: string; hall_id: string; hall: string; name: string; nightly_rate: number; active: boolean }
+export async function listGuestRooms(db: Db, collegeId: string) {
+  const { rows } = await db.query(`
+    select g.id, g.hall_id, h.name as hall, g.name, g.nightly_rate::float, g.active
+    from guest_rooms g join halls h on h.id = g.hall_id where g.college_id = $1 order by h.name, g.name`, [collegeId])
+  return rows as GuestRoom[]
+}
+export async function addGuestRoom(db: Db, collegeId: string, hallId: string, name: string, rate: number) {
+  return (await call(db.query(`insert into guest_rooms (college_id, hall_id, name, nightly_rate) values ($1, $2, $3, $4) returning id`, [collegeId, hallId, name.trim(), rate]))).rows[0].id as string
+}
+export type GuestBooking = {
+  id: string; room: string; hall: string; hall_id: string; student: string; student_id: string; guest_name: string; relation: string; guest_phone: string | null
+  from_date: string; to_date: string; fee: number; status: 'requested' | 'confirmed' | 'declined' | 'cancelled'; note: string | null; paid_on: string | null; paid_ref: string | null
+}
+/** Bookings the caller can see: the hall office sees its halls', a student their own. Open ones (not ended, not declined or cancelled) unless `all`. */
+export async function listGuestBookings(db: Db, collegeId: string, opts: { all?: boolean } = {}) {
+  const { rows } = await db.query(`
+    select b.id, g.name as room, h.name as hall, b.hall_id, s.name as student, b.student_id, b.guest_name, b.relation, b.guest_phone,
+           to_char(b.from_date, 'YYYY-MM-DD') as from_date, to_char(b.to_date, 'YYYY-MM-DD') as to_date, b.fee::float, b.status, b.note,
+           to_char(b.paid_on, 'YYYY-MM-DD') as paid_on, b.paid_ref
+    from guest_bookings b join guest_rooms g on g.id = b.guest_room_id join halls h on h.id = b.hall_id join students s on s.id = b.student_id
+    where b.college_id = $1 and ($2 or (b.status in ('requested', 'confirmed') and b.to_date >= app.today()))
+    order by b.from_date, b.created_at limit 300`, [collegeId, !!opts.all])
+  return rows as GuestBooking[]
+}
+export const requestGuestRoom = async (db: Db, b: { room: string; guest: string; relation: string; phone: string; from: string; to: string }) =>
+  (await call(db.query(`select app.request_guest_room($1, $2, $3, $4, $5, $6) as id`, [b.room, b.guest, b.relation, b.phone, b.from, b.to]))).rows[0].id as string
+export const decideGuestBooking = (db: Db, id: string, confirm: boolean, note: string) => call(db.query(`select app.decide_guest_booking($1, $2, $3)`, [id, confirm, note]))
+export const cancelGuestBooking = (db: Db, id: string) => call(db.query(`select app.cancel_guest_booking($1)`, [id]))
+export const markGuestPaid = (db: Db, id: string, ref: string) => call(db.query(`select app.mark_guest_paid($1, $2)`, [id, ref]))

@@ -74,3 +74,46 @@ export const addCandidateAction = async (cid: string, electionId: string, _: For
 export const voteAction = async (cid: string, candidateId: string) => attempt(cid, async () => {
   await asMe((db) => life.castVote(db, candidateId)); return { ok: 'Vote cast. Nobody can see whom you voted for.' }
 })
+
+// Guest rooms ---------------------------------------------------------------------------------
+
+export async function addGuestRoomAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const rate = Number(text(d, 'rate'))
+    if (!text(d, 'hall') || !text(d, 'name')) return { error: 'Choose the hall and name the room' }
+    if (!Number.isFinite(rate) || rate < 0) return { error: 'Enter the nightly rate in rupees' }
+    await asMe((db) => life.addGuestRoom(db, cid, text(d, 'hall'), text(d, 'name'), rate))
+    return { ok: 'Guest room added.' }
+  })
+}
+
+export async function requestGuestRoomAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const b = { room: text(d, 'room'), guest: text(d, 'guest'), relation: text(d, 'relation'), phone: text(d, 'phone'), from: text(d, 'from'), to: text(d, 'to') }
+    if (!b.room || !b.guest || !b.relation || !b.from || !b.to) return { error: 'Fill in the room, guest, relation and dates' }
+    if (b.to <= b.from) return { error: 'The day they leave must be after the day they arrive' }
+    await asMe((db) => life.requestGuestRoom(db, b))
+    return { ok: 'Sent to the hall office.' }
+  })
+}
+
+export async function decideGuestAction(cid: string, id: string, confirm: boolean, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    await asMe((db) => life.decideGuestBooking(db, id, confirm, text(d, 'note')))
+    return { ok: confirm ? 'Confirmed.' : 'Declined.' }
+  })
+}
+
+export async function cancelGuestAction(cid: string, id: string) {
+  return attempt(cid, async () => {
+    await asMe((db) => life.cancelGuestBooking(db, id))
+    return { ok: 'Cancelled.' }
+  })
+}
+
+export async function guestPaidAction(cid: string, id: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    await asMe((db) => life.markGuestPaid(db, id, text(d, 'ref')))
+    return { ok: 'Marked paid.' }
+  })
+}
