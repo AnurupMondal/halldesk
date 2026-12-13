@@ -6,6 +6,7 @@ import type { FormState } from '@/components/form'
 import { asMe } from '@/lib/college'
 import { parseCsv } from '@/lib/csv'
 import * as hall from '@/lib/hall'
+import { markUpdatesRead } from '@/lib/updates'
 import { MODULES } from '@/lib/modules'
 
 const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
@@ -196,5 +197,12 @@ export async function withdrawRoomAction(cid: string, id: string) {
   return attempt(cid, async () => {
     await asMe((db) => hall.withdrawRoomRequest(db, id))
     return { ok: 'Withdrawn.' }
+  })
+}
+
+export async function markUpdatesReadAction(cid: string) {
+  return attempt(cid, async () => {
+    await asMe((db) => markUpdatesRead(db, cid))
+    return { ok: 'All read.' }
   })
 }

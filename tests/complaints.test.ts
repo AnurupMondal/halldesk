@@ -161,3 +161,16 @@ describe('night roll call', () => {
     expect(await as(kid, (db) => db.query(`select status from roll_marks`).then((r) => r.rows))).toEqual([{ status: 'present' }])
   })
 })
+
+describe('updates', () => {
+  it('tell a student about decisions on their things, and only them', async () => {
+    const { listUpdates, unreadUpdates, markUpdatesRead } = await import('@/lib/updates')
+    const mine = await as(kid, (db) => listUpdates(db, college))
+    expect(mine.map((u) => u.title)).toContain('Room change approved')
+    expect((await as(other, (db) => listUpdates(db, college))).map((u) => u.title)).not.toContain('Room change approved')
+    expect(await as(warden, (db) => listUpdates(db, college))).toEqual([])
+    await as(kid, (db) => markUpdatesRead(db, college))
+    expect(await as(kid, (db) => unreadUpdates(db, college))).toBe(0)
+    await expect(as(kid, (db) => db.query(`update updates set title = 'x'`))).rejects.toThrow(/permission/)
+  })
+})

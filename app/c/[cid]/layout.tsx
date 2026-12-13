@@ -1,15 +1,18 @@
 import { NavLink, TopBar } from '@/components/top-bar'
-import { loadCollege } from '@/lib/college'
+import { asMe, loadCollege } from '@/lib/college'
+import { unreadUpdates } from '@/lib/updates'
 
 export default async function CollegeLayout({ children, params }: LayoutProps<'/c/[cid]'>) {
   const { cid } = await params
   const { user, college, has, isStaff, on } = await loadCollege(cid)
   const base = `/c/${cid}`
+  const unread = has('student') ? await asMe((db) => unreadUpdates(db, cid)) : 0
 
   return (
     <>
       <TopBar user={user} title={college.name}>
         <NavLink href={base}>Overview</NavLink>
+        {has('student') && <NavLink href={`${base}/updates`}>{unread ? `Updates (${unread})` : 'Updates'}</NavLink>}
         {isStaff && <NavLink href={`${base}/students`}>Students</NavLink>}
         {isStaff && <NavLink href={`${base}/occupancy`}>Occupancy</NavLink>}
         {on('charges') && isStaff && <NavLink href={`${base}/dues`}>Dues</NavLink>}
