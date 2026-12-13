@@ -24,8 +24,11 @@ async function attempt(cid: string, fn: () => Promise<FormState>): Promise<FormS
 export const postNoticeAction = async (cid: string, _: FormState, d: FormData) => attempt(cid, async () => {
   const where = text(d, 'hall_id')
   await asMe((db) => life.postNotice(db, cid, { hall_id: where === 'all' ? null : where, title: text(d, 'title'), body: text(d, 'body'),
-    event_at: ist(text(d, 'event_at')) || null, place: text(d, 'place'), pinned: d.get('pinned') === 'on', expires_on: text(d, 'expires_on') || null }))
+    event_at: ist(text(d, 'event_at')) || null, place: text(d, 'place'), pinned: d.get('pinned') === 'on', expires_on: text(d, 'expires_on') || null, needs_ack: d.get('needs_ack') === 'on' }))
   return { ok: 'Posted.' }
+})
+export const ackNoticeAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await asMe((db) => life.ackNotice(db, id)); return { ok: 'Thank you. The hall office can see you have read it.' }
 })
 export const removeNoticeAction = async (cid: string, id: string) => attempt(cid, async () => {
   await asMe((db) => life.removeNotice(db, id)); return { ok: 'Taken down.' }

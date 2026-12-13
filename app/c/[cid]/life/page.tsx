@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionForm, SelectField, TextArea, TextField } from '@/components/form'
 import { Empty, PageTitle, Panel } from '@/components/shell'
@@ -5,7 +6,7 @@ import { asMe, loadCollege } from '@/lib/college'
 import { listHalls } from '@/lib/hall'
 import { listNotices, type Notice } from '@/lib/life'
 import { today } from '@/lib/money'
-import { postNoticeAction, removeNoticeAction } from '../life-actions'
+import { ackNoticeAction, postNoticeAction, removeNoticeAction } from '../life-actions'
 import { LifeTabs } from './tabs'
 
 const when = (d: Date) => new Date(d).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
@@ -45,6 +46,7 @@ export default async function Notices({ params }: PageProps<'/c/[cid]/life'>) {
               </div>
               <TextField label="Take down after" name="expires_on" type="date" min={today()} />
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="pinned" /> Pin to the top</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="needs_ack" /> Residents must confirm they have read it</label>
             </ActionForm>
           </Panel>
         )}
@@ -62,6 +64,10 @@ function Item({ cid, n }: { cid: string; n: Notice }) {
       </div>
       {n.event_at && <p className="text-sm font-medium">{when(n.event_at)}{n.place ? ` · ${n.place}` : ''}</p>}
       {n.body && <p className="mt-1 whitespace-pre-line text-[15px]">{n.body}</p>}
+      {n.needs_ack && (n.can_edit
+        ? <Link href={`/c/${cid}/life/notices/${n.id}`} className="mt-2 inline-block text-sm text-[var(--accent-ink)]">{n.acks} of {n.audience} residents have read it →</Link>
+        : n.acked ? <p className="mono-label mt-2">You confirmed you have read this</p>
+        : <ActionForm action={ackNoticeAction.bind(null, cid, n.id)} submit="I have read this" className="mt-2" />)}
       <div className="mt-1 flex items-center justify-between gap-3 text-xs text-[var(--muted-ink)]">
         <span>{n.by ?? 'Hall office'} · {posted(n.created_at)}</span>
         {n.can_edit && <ActionForm action={removeNoticeAction.bind(null, cid, n.id)} submit="Take down" tone="plain" className="flex" />}

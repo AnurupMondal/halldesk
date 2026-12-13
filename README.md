@@ -48,7 +48,7 @@ screen, bill and agent tool.
 | Mess manager payouts | Money actually collected per mess and hall, collection sheet, cheque, handover date |
 | Reports | Statement per hall and consolidated, by financial year, printable |
 | Caterer scorecard | Ratings, meals eaten against expected, mess complaints and time to close; the caterer can share it with another college by link |
-| Hall life | Guest rooms for visiting family (request, confirm without double-booking, fee marked paid); Notices and events, visitor log, lost and found, hall and mess elections with secret ballot |
+| Hall life | Notices residents must confirm reading (the office sees who has not); Guest rooms for visiting family (request, confirm without double-booking, fee marked paid); Notices and events, visitor log, lost and found, hall and mess elections with secret ballot |
 
 Roles: admin, controlling warden, hall warden, hall clerk, mess manager, student. The database
 enforces them with row-level security, so the web app and the agent tools get the same answer.

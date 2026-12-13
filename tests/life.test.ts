@@ -113,3 +113,21 @@ describe('elections', () => {
     expect([el.scope, el.can_vote, el.turnout.voters]).toEqual(['Central Mess committee', false, 2])
   })
 })
+
+describe('notices to confirm', () => {
+  it('lets residents confirm they have read a notice, and its poster see who has not', async () => {
+    const id = await as(clerk, (db) => life.postNotice(db, college, { hall_id: nilgiri, title: 'New gate time: 10 pm', needs_ack: true }))
+    const plain = await as(clerk, (db) => life.postNotice(db, college, { hall_id: nilgiri, title: 'Tea at five' }))
+    await expect(as(kid, (db) => life.ackNotice(db, plain))).rejects.toThrow(/does not ask/)
+    await expect(as(away, (db) => life.ackNotice(db, id))).rejects.toThrow(/No such notice/)  // lives in Kaveri
+    await as(kid, (db) => life.ackNotice(db, id))
+    await as(kid, (db) => life.ackNotice(db, id))  // twice is fine
+    const mine = (await as(kid, (db) => life.listNotices(db, college))).find((n) => n.id === id)!
+    expect(mine).toMatchObject({ needs_ack: true, acked: true })
+    const office = (await as(clerk, (db) => life.listNotices(db, college))).find((n) => n.id === id)!
+    expect([office.acks, office.audience]).toEqual([1, 2])
+    const readers = await as(clerk, (db) => life.noticeReaders(db, id))
+    expect(readers.map((r) => [r.name, !!r.acked_at])).toEqual([['Bina', false], ['Anil', true]])
+    await expect(as(kid, (db) => life.noticeReaders(db, id))).rejects.toThrow(/Only whoever can post/)
+  })
+})

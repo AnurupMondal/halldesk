@@ -49,7 +49,8 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
       const money = me && on('charges') ? { dues: await studentDues(db, me.id), payments: await listPayments(db, me.id) } : { dues: null, payments: [] }
       return {
         me, ...money,
-        notices: on('hall_life') ? (await listNotices(db, cid)).slice(0, 4) : [],
+        // Notices waiting for this student's confirmation come first, then the latest few.
+        notices: on('hall_life') ? (await listNotices(db, cid)).map((n) => ({ ...n, confirm: n.needs_ack && !n.acked })).sort((a, b) => Number(b.confirm) - Number(a.confirm)).filter((n, i) => n.confirm || i < 4) : [],
         complaints: on('complaints') ? await listComplaints(db, cid, { status: 'active' }) : [],
         request: (await listRoomRequests(db, cid))[0],
       }
@@ -66,7 +67,10 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
               <>
                 <Fact label="Hall">{me.hall}</Fact>
                 <Fact label="Room">{me.room}</Fact>
-                <div className="mt-4"><GlassButton asChild size="md"><Link href={`/c/${cid}/students/${me.id}/letter`}>Allotment letter</Link></GlassButton></div>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${me.id}/letter`}>Allotment letter</Link></GlassButton>
+                  <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${me.id}/card`}>ID card</Link></GlassButton>
+                </div>
                 {request ? (
                   <div className="mt-5 border-t border-[var(--rule)] pt-4 text-[15px]">
                     <p className="mono-label mb-1">Room change · {request.status === 'pending' ? 'waiting for the warden' : 'approved, the hall office will move you'}</p>
@@ -90,7 +94,7 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
             <Panel title="Notices">
               {notices.length ? notices.map((n) => (
                 <Link key={n.id} href={`/c/${cid}/life`} className="block border-t border-[var(--rule)] py-2 text-[15px] first:border-t-0 hover:text-[var(--accent-ink)]">
-                  {n.title}{n.event_at && <span className="block text-xs text-[var(--muted-ink)]">{new Date(n.event_at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}{n.place ? ` · ${n.place}` : ''}</span>}
+                  {n.confirm && <span className="mono-label block text-[#d23f31]">Please confirm you have read this</span>}{n.title}{n.event_at && <span className="block text-xs text-[var(--muted-ink)]">{new Date(n.event_at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}{n.place ? ` · ${n.place}` : ''}</span>}
                 </Link>
               )) : <Empty>Nothing new.</Empty>}
             </Panel>

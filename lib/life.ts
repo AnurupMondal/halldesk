@@ -8,13 +8,18 @@ const call = async <T>(p: Promise<T>) => { try { return await p } catch (e) { th
 
 // Notices and events ----------------------------------------------------------
 
-export type Notice = { id: string; hall_id: string | null; hall: string | null; title: string; body: string | null; event_at: Date | null; place: string | null; pinned: boolean; expires_on: string | null; by: string | null; created_at: Date; can_edit: boolean }
+export type Notice = { id: string; hall_id: string | null; hall: string | null; title: string; body: string | null; event_at: Date | null; place: string | null; pinned: boolean; expires_on: string | null; by: string | null; created_at: Date; can_edit: boolean
+  needs_ack: boolean; acked: boolean; acks: number; audience: number }
 
 /** Current notices (not expired), pinned first; events still to come, soonest first. */
 export async function listNotices(db: Db, collegeId: string) {
   const { rows } = await db.query(`
     select n.id, n.hall_id, h.name as hall, n.title, n.body, n.event_at, n.place, n.pinned, n.expires_on::text,
-           app.person_name(n.college_id, n.posted_by) as by, n.created_at, app.can_post_notice(n.college_id, n.hall_id) as can_edit
+           app.person_name(n.college_id, n.posted_by) as by, n.created_at, app.can_post_notice(n.college_id, n.hall_id) as can_edit,
+           n.needs_ack, exists (select 1 from notice_acks k where k.notice_id = n.id and k.student_id = app.my_student(n.college_id)) as acked,
+           -- Row-level security: a student counts only their own confirmation; those who post see all.
+           (select count(*) from notice_acks k where k.notice_id = n.id)::int as acks,
+           (select count(*) from allotments a where a.end_date is null and a.college_id = n.college_id and (n.hall_id is null or a.hall_id = n.hall_id))::int as audience
     from notices n left join halls h on h.id = n.hall_id
     where n.college_id = $1 and (n.expires_on is null or n.expires_on >= app.today())
       and (n.event_at is null or n.event_at >= now() - interval '1 day')
@@ -22,14 +27,14 @@ export async function listNotices(db: Db, collegeId: string) {
   return rows as Notice[]
 }
 
-export type NoticeInput = { hall_id?: string | null; title: string; body?: string; event_at?: string | null; place?: string; pinned?: boolean; expires_on?: string | null }
+export type NoticeInput = { hall_id?: string | null; title: string; body?: string; event_at?: string | null; place?: string; pinned?: boolean; expires_on?: string | null; needs_ack?: boolean }
 
 export async function postNotice(db: Db, collegeId: string, n: NoticeInput) {
   if (!n.title.trim()) throw new Error('Give it a title')
   const { rows } = await call(db.query(`
-    insert into notices (college_id, hall_id, title, body, event_at, place, pinned, expires_on)
-    values ($1, $2, $3, nullif($4, ''), $5::timestamptz, nullif($6, ''), $7, $8::date) returning id`,
-    [collegeId, n.hall_id || null, n.title.trim(), n.body?.trim() ?? '', n.event_at || null, n.place?.trim() ?? '', !!n.pinned, n.expires_on || null]))
+    insert into notices (college_id, hall_id, title, body, event_at, place, pinned, expires_on, needs_ack)
+    values ($1, $2, $3, nullif($4, ''), $5::timestamptz, nullif($6, ''), $7, $8::date, $9) returning id`,
+    [collegeId, n.hall_id || null, n.title.trim(), n.body?.trim() ?? '', n.event_at || null, n.place?.trim() ?? '', !!n.pinned, n.expires_on || null, !!n.needs_ack]))
   return rows[0].id as string
 }
 
@@ -176,3 +181,9 @@ export const requestGuestRoom = async (db: Db, b: { room: string; guest: string;
 export const decideGuestBooking = (db: Db, id: string, confirm: boolean, note: string) => call(db.query(`select app.decide_guest_booking($1, $2, $3)`, [id, confirm, note]))
 export const cancelGuestBooking = (db: Db, id: string) => call(db.query(`select app.cancel_guest_booking($1)`, [id]))
 export const markGuestPaid = (db: Db, id: string, ref: string) => call(db.query(`select app.mark_guest_paid($1, $2)`, [id, ref]))
+
+export const ackNotice = (db: Db, id: string) => call(db.query(`select app.ack_notice($1)`, [id]))
+export async function noticeReaders(db: Db, id: string) {
+  const { rows } = await call(db.query(`select * from app.notice_readers($1)`, [id]))
+  return rows as { student_id: string; name: string; hall: string; room: string; acked_at: Date | null }[]
+}
