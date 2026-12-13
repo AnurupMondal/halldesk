@@ -410,3 +410,28 @@ it('keeps a hall upkeep schedule: hall staff only, due dates, done moves it on',
   expect([t.last_done, t.days_left]).toEqual([t0, 90])
   expect(await as({ id: 'r-nobody' } as never, (db) => up.listUpkeep(db, college))).toEqual([])
 })
+
+it('books hall facilities by the slot: residents only, one a day, slots aligned, no double booking', async () => {
+  const fa = await import('@/lib/facilities')
+  const hallOf = (await pool.query(`select hall_id from allotments where student_id = $1 and end_date is null`, [anil])).rows[0]?.hall_id as string
+  expect(hallOf).toBeTruthy()
+  const tomorrow = (await pool.query(`select (app.today() + 1)::text d`)).rows[0].d as string
+  const court = await as(admin, (db) => fa.addFacility(db, hallOf, 'Badminton court', '06:00', '09:00', 60))
+  await expect(as(kid, (db) => fa.addFacility(db, hallOf, 'Mine', '06:00', '07:00', 60))).rejects.toThrow(/warden or clerk/)
+  expect((await as(kid, (db) => fa.slots(db, court, tomorrow))).map((s) => s.starts)).toEqual(['06:00', '07:00', '08:00'])
+  await expect(as(kid, (db) => fa.bookFacility(db, court, tomorrow, '06:30'))).rejects.toThrow(/not one of the slots/)
+  await expect(as(kid, (db) => fa.bookFacility(db, court, tomorrow, '08:30'))).rejects.toThrow(/not one of the slots/)
+  const b = await as(kid, (db) => fa.bookFacility(db, court, tomorrow, '07:00'))
+  await expect(as(kid, (db) => fa.bookFacility(db, court, tomorrow, '08:00'))).rejects.toThrow(/already have a slot/)
+  // Someone with no room in this hall cannot book; the slot shows taken to others, without a name.
+  await pool.query(`insert into "user" (id, name, email) values ('r-outsider', 'Out', 'out@example.test') on conflict do nothing`)
+  await expect(as({ id: 'r-outsider' } as never, (db) => fa.bookFacility(db, court, tomorrow, '06:00'))).rejects.toThrow()
+  const seen = await as(clerk, (db) => fa.slots(db, court, tomorrow))
+  expect(seen.find((s) => s.starts === '07:00')).toMatchObject({ taken: true, mine: false, booking_id: null })
+  expect((await as(kid, (db) => fa.slots(db, court, tomorrow))).find((s) => s.starts === '07:00')).toMatchObject({ mine: true, booking_id: b })
+  await expect(as(cook, (db) => fa.cancelBooking(db, b))).rejects.toThrow(/Only the student/)
+  await as(kid, (db) => fa.cancelBooking(db, b))
+  await as(kid, (db) => fa.bookFacility(db, court, tomorrow, '08:00'))
+  await as(admin, (db) => fa.closeFacility(db, court))
+  expect(await as(kid, (db) => fa.upcomingBookings(db, college))).toEqual([])
+})

@@ -6,6 +6,7 @@ import type { FormState } from '@/components/form'
 import { asMe, loadCollege } from '@/lib/college'
 import * as hall from '@/lib/hall'
 import * as life from '@/lib/life'
+import * as facilities from '@/lib/facilities'
 
 const text = (d: FormData, k: string) => String(d.get(k) ?? '').trim()
 // A datetime-local field has no zone; every college is in India.
@@ -141,3 +142,25 @@ export async function guestPaidAction(cid: string, id: string, _: FormState, d: 
     return { ok: 'Marked paid.' }
   })
 }
+
+const facilityGuard = async (cid: string) => { if (!(await loadCollege(cid)).on('hall_life')) throw new Error('Hall life is switched off for this college') }
+export const addFacilityAction = async (cid: string, _: FormState, d: FormData) => attempt(cid, async () => {
+  await facilityGuard(cid)
+  const slot = Number(text(d, 'slot_minutes') || 60)
+  if (!text(d, 'hall') || !text(d, 'name') || !text(d, 'opens') || !text(d, 'closes')) return { error: 'Choose the hall, name it and give its hours' }
+  await asMe((db) => facilities.addFacility(db, text(d, 'hall'), text(d, 'name'), text(d, 'opens'), text(d, 'closes'), slot))
+  return { ok: 'Added. Residents can book it now.' }
+})
+export const closeFacilityAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await asMe((db) => facilities.closeFacility(db, id))
+  return { ok: 'Closed; its upcoming bookings are cancelled.' }
+})
+export const bookFacilityAction = async (cid: string, id: string, day: string, starts: string) => attempt(cid, async () => {
+  await facilityGuard(cid)
+  await asMe((db) => facilities.bookFacility(db, id, day, starts))
+  return { ok: `Booked for ${starts}.` }
+})
+export const cancelFacilityBookingAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await asMe((db) => facilities.cancelBooking(db, id))
+  return { ok: 'Cancelled.' }
+})

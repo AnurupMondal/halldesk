@@ -50,7 +50,7 @@ screen, bill and agent tool.
 | Mess manager payouts | Money actually collected per mess and hall, collection sheet, cheque, handover date |
 | Reports | Statement per hall and consolidated, by financial year, printable; month in the halls (moves, complaints and time to close, leave nights, roll absences, late entries, visitors, guest nights) |
 | Caterer scorecard | Ratings, meals eaten against expected, mess complaints and time to close; the caterer can share it with another college by link |
-| Hall life | Notices residents must confirm reading (the office sees who has not); Guest rooms for visiting family (request, confirm without double-booking, fee marked paid); Notices and events, visitor log (students can tell the gate whom to expect; one click signs them in), lost and found, hall and mess elections with secret ballot |
+| Hall life | Notices residents must confirm reading (the office sees who has not); Guest rooms for visiting family (request, confirm without double-booking, fee marked paid); facility bookings by the slot (common room, courts, music room: residents book up to a week ahead, one slot a day each, others see a slot as taken without a name); Notices and events, visitor log (students can tell the gate whom to expect; one click signs them in), lost and found, hall and mess elections with secret ballot |
 
 Roles: admin, controlling warden, hall warden, hall clerk, mess manager, student. The database
 enforces them with row-level security, so the web app and the agent tools get the same answer.
@@ -70,7 +70,7 @@ agent can do what its owner can do and nothing more; the **AI agents** page list
 agents. Voting and sharing a scorecard are kept to the web app, because they need the person
 themselves.
 
-Tools (78, listed on the **AI agents** page): colleges, halls, rooms and rooms out of service, hall upkeep,
+Tools (80, listed on the **AI agents** page): colleges, halls, rooms and rooms out of service, hall upkeep, facility slots and booking,
 students, admission and online applications, allotment, occupancy, needs attention, audit log, dues,
 bills, payments and receipts, messes and mess bills, collections and payouts, menu, meals and skips,
 headcount, the mess store, leave, roll call and late entries, complaints, worker assignment and
