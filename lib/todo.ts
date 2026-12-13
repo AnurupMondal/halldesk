@@ -1,0 +1,39 @@
+import type { PoolClient as Db } from 'pg'
+
+export type Todo = { label: string; count: number; note: string; href: string }
+
+/**
+ * What is waiting on the hall office today, counted under the caller's own access, so a hall
+ * warden sees their hall and staff complaints stay with wardens. Only switched-on modules.
+ */
+export async function todo(db: Db, collegeId: string, on: (key: string) => boolean): Promise<Todo[]> {
+  const n = async (sql: string) => Number((await db.query(sql, [collegeId])).rows[0].n)
+  const items: Todo[] = []
+  const add = (count: number, label: string, note: string, path: string) => {
+    if (count > 0) items.push({ label, count, note, href: `/c/${collegeId}${path}` })
+  }
+  if (on('leave')) {
+    add(await n(`select count(*) n from leaves where college_id = $1 and status = 'pending'`), 'Leave to decide', 'waiting for a warden', '/leave')
+    add(await n(`select count(*) n from leaves where college_id = $1 and status = 'approved' and out_at is not null and in_at is null and to_date < app.today()`),
+      'Late back from leave', 'past their return date and not marked in', '/leave')
+    add(await n(`select count(*) n from leaves where college_id = $1 and status = 'approved' and out_at is not null and in_at is null and to_date >= app.today()`),
+      'Away on leave', 'marked out, due back later', '/leave')
+  }
+  if (on('complaints')) {
+    add(await n(`select count(*) n from complaints where college_id = $1 and status = 'open'`), 'New complaints', 'no action taken yet', '/complaints?status=open')
+    add(await n(`select count(*) n from complaints where college_id = $1 and status = 'in_progress'`), 'Complaints in progress', 'action taken, not closed', '/complaints?status=in_progress')
+  }
+  if (on('payroll')) {
+    add(await n(`select count(*) n from payroll_runs where college_id = $1 and approved_at is null and discarded_at is null`),
+      'Payroll to approve', 'by someone other than who prepared it', '/payroll')
+  }
+  if (on('payouts')) {
+    add(await n(`select count(*) n from payouts where college_id = $1 and approved_at is null`), 'Payouts to approve', 'mess manager cheques', '/payouts')
+    add(await n(`select count(*) n from payouts where college_id = $1 and approved_at is not null and handed_over_on is null`), 'Cheques to hand over', 'approved, not yet signed for', '/payouts')
+  }
+  if (on('hall_life')) {
+    add(await n(`select count(*) n from visitors where college_id = $1 and out_at is null and (in_at at time zone 'Asia/Kolkata')::date = app.today()`),
+      'Visitors in', 'signed in today, not yet out', '/life/visitors')
+  }
+  return items
+}

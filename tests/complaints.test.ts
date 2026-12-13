@@ -3,6 +3,7 @@ import { pool, withUser } from '@/lib/db'
 import { migrate } from '@/lib/migrate'
 import * as hall from '@/lib/hall'
 import * as money from '@/lib/money'
+import { todo } from '@/lib/todo'
 import * as complaints from '@/lib/complaints'
 
 const admin = { id: 'c-admin', name: 'Asha Admin', email: 'asha@example.test' }
@@ -107,5 +108,17 @@ describe('internal functions', () => {
       where n.nspname = 'app' and p.proname in ('finalise_mess_bill_unlocked', 'lock_mess', 'mess_lines_raw', 'scorecard_of', 'headcount_of', 'residents')
         and has_function_privilege('app_user', p.oid, 'execute')`)
     expect(rows).toEqual([])
+  })
+})
+
+describe('needs attention', () => {
+  it('counts what the caller may see, so staff complaints stay with wardens', async () => {
+    const all = () => true
+    const count = (t: { label: string; count: number }[]) => t.find((x) => x.label === 'New complaints')?.count ?? 0
+    const [w, a, c] = await Promise.all([warden, admin, cook].map((u) => as(u, (db) => todo(db, college, all))))
+    expect(count(w)).toBe(1)
+    expect(count(a)).toBe(0)
+    expect(count(c)).toBe(0)
+    expect(count(await as(warden, (db) => todo(db, college, (k) => k !== 'complaints')))).toBe(0)
   })
 })

@@ -9,6 +9,7 @@ import { DuesPanel } from '@/components/dues-panel'
 import { listMesses, listPayments, studentDues } from '@/lib/money'
 import { listComplaints, STATUSES } from '@/lib/complaints'
 import { listNotices } from '@/lib/life'
+import { todo } from '@/lib/todo'
 
 export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
   const { cid } = await params
@@ -89,7 +90,7 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
   const o = await asMe((db) => occupancy(db, cid))
   const myHalls = hallIds.length ? o.halls.filter((h) => hallIds.includes(h.id)) : o.halls
   const scope = hallIds.length ? myHalls.reduce((t, h) => ({ beds: t.beds + h.beds, occupied: t.occupied + h.occupied, vacant: t.vacant + h.vacant }), { beds: 0, occupied: 0, vacant: 0 }) : o.total
-  const unallotted = await asMe((db) => listStudents(db, cid, { unallotted: true }))
+  const [unallotted, tasks] = await asMe((db) => Promise.all([listStudents(db, cid, { unallotted: true }), todo(db, cid, on)]))
   const upcoming = MODULES.filter((m) => !m.ready && college.modules.includes(m.key))
 
   return (
@@ -114,11 +115,14 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
           ) : <Empty>Every admitted student has a room.</Empty>}
           {canAdmit && <div className="mt-4"><GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white"><Link href={`/c/${cid}/students/new`}>Admit a student</Link></GlassButton></div>}
         </Panel>
-        <Panel title="Switched on">
-          {college.modules.map((k) => MODULES.find((m) => m.key === k)!).map((m) => (
-            <Fact key={m.key} label={m.name}>{m.ready ? 'Live' : 'Coming'}</Fact>
-          ))}
-          {upcoming.length > 0 && <p className="mt-3 text-xs text-[var(--muted-ink)]">Modules marked Coming arrive in later updates; nothing is charged for them until then.</p>}
+        <Panel title="Needs attention">
+          {tasks.length ? tasks.map((t) => (
+            <Link key={t.label} href={t.href} className="flex items-baseline justify-between gap-3 border-t border-[var(--rule)] py-3 first:border-t-0 hover:text-[var(--accent-ink)]">
+              <span>{t.label}<span className="block text-xs text-[var(--muted-ink)]">{t.note}</span></span>
+              <span className="text-xl font-semibold tabular-nums">{t.count}</span>
+            </Link>
+          )) : <Empty>Nothing waiting. Leave, complaints, payroll and cheques that need someone show up here.</Empty>}
+          {upcoming.length > 0 && <p className="mt-3 text-xs text-[var(--muted-ink)]">Switched on but not built yet: {upcoming.map((m) => m.name).join(', ')}.</p>}
         </Panel>
       </div>
     </>
