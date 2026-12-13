@@ -206,3 +206,23 @@ export async function markUpdatesReadAction(cid: string) {
     return { ok: 'All read.' }
   })
 }
+
+export async function updateStudentAction(cid: string, sid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    if (!text(d, 'name')) return { error: 'Give the student’s name' }
+    const parent = text(d, 'parent_email')
+    if (parent && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(parent)) return { error: 'That parent email does not look right' }
+    await asMe((db) => hall.updateStudent(db, cid, sid, {
+      name: text(d, 'name'), contact_number: text(d, 'contact_number'), permanent_address: text(d, 'permanent_address'),
+      parent_email: parent, admission_note_ref: text(d, 'admission_note_ref'),
+    }))
+    return { ok: 'Saved.' }
+  })
+}
+
+export async function updateMyContactAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    await asMe((db) => hall.updateMyContact(db, cid, text(d, 'contact_number'), text(d, 'permanent_address')))
+    return { ok: 'Saved.' }
+  })
+}

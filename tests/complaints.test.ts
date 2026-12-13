@@ -174,3 +174,18 @@ describe('updates', () => {
     await expect(as(kid, (db) => db.query(`update updates set title = 'x'`))).rejects.toThrow(/permission/)
   })
 })
+
+describe('editing student details', () => {
+  it('lets the hall office correct a record and a student only their phone and address', async () => {
+    const anil = (await pool.query(`select id from students where user_id = $1`, [kid.id])).rows[0].id
+    const edit = { name: 'Anil Kumar', contact_number: '+91 90000 11111', permanent_address: 'Pune', parent_email: 'Dad@Example.test', admission_note_ref: 'A-1' }
+    await as(clerk, (db) => hall.updateStudent(db, college, anil, edit))
+    expect(await as(clerk, (db) => hall.getStudent(db, college, anil))).toMatchObject({ name: 'Anil Kumar', parent_email: 'dad@example.test' })
+    await expect(as(warden, (db) => hall.updateStudent(db, college, anil, edit))).rejects.toThrow(/cannot change/)
+    await expect(as(kid, (db) => hall.updateStudent(db, college, anil, { ...edit, parent_email: 'me@example.test' }))).rejects.toThrow(/cannot change/)
+    await as(kid, (db) => hall.updateMyContact(db, college, '98765 43210', 'Room 4, Hostel Road'))
+    expect(await as(clerk, (db) => hall.getStudent(db, college, anil))).toMatchObject({ contact_number: '98765 43210', permanent_address: 'Room 4, Hostel Road', parent_email: 'dad@example.test' })
+    await expect(as(kid, (db) => hall.updateMyContact(db, college, 'call me', ''))).rejects.toThrow(/does not look right/)
+    await expect(as(clerk, (db) => hall.updateMyContact(db, college, '98765 43210', ''))).rejects.toThrow(/Only a student/)
+  })
+})

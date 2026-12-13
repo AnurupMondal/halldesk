@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
-import { ActionForm, CopyLink, SelectField, TextField } from '@/components/form'
+import { ActionForm, CopyLink, SelectField, TextArea, TextField } from '@/components/form'
 import { DuesPanel } from '@/components/dues-panel'
 import { Empty, Fact, PageTitle, Panel } from '@/components/shell'
 import { asMe, isUuid, loadCollege } from '@/lib/college'
 import { getStudent, listRooms } from '@/lib/hall'
 import { listPayments, studentDues, today as indiaToday } from '@/lib/money'
-import { allotAction, vacateAction } from '../../actions'
+import { allotAction, updateStudentAction, vacateAction } from '../../actions'
 import { recordPaymentAction } from '../../money-actions'
 
 const date = (d: Date | null) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
@@ -54,6 +54,19 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
           <Fact label="Account">{s.has_account ? 'Joined' : 'Not yet joined'}</Fact>
           {!s.has_account && s.invite && !s.invite.accepted_at && (
             <div className="mt-3 text-sm text-[var(--muted-ink)]">Send them this link to create their account:<CopyLink url={`${origin}/invite/${s.invite.token}`} /></div>
+          )}
+          {canAllot && s.full_record && (
+            <details className="mt-5 border-t border-[var(--rule)] pt-4">
+              <summary className="cursor-pointer text-sm font-medium">Edit details</summary>
+              <ActionForm action={updateStudentAction.bind(null, cid, sid)} submit="Save details" className="mt-3 grid gap-3">
+                <TextField label="Name" name="name" defaultValue={s.name} required maxLength={120} />
+                <TextField label="Contact number" name="contact_number" defaultValue={s.contact_number ?? ''} maxLength={20} />
+                <TextField label="Parent email" name="parent_email" type="email" defaultValue={s.parent_email ?? ''} />
+                <TextField label="Admission reference" name="admission_note_ref" defaultValue={s.admission_note_ref ?? ''} maxLength={60} />
+                <TextArea label="Permanent address" name="permanent_address" defaultValue={s.permanent_address ?? ''} maxLength={500} />
+              </ActionForm>
+              <p className="mt-2 text-xs text-[var(--muted-ink)]">The email stays as it is: it is how the student’s account is linked.</p>
+            </details>
           )}
         </Panel>
 

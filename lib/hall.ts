@@ -312,3 +312,17 @@ export const requestRoomChange = async (db: Db, collegeId: string, wants: string
   (await callH(db.query(`select app.request_room_change($1, $2, $3) as id`, [collegeId, wants, reason]))).rows[0].id as string
 export const decideRoomRequest = (db: Db, id: string, approve: boolean, note: string) => callH(db.query(`select app.decide_room_request($1, $2, $3)`, [id, approve, note]))
 export const withdrawRoomRequest = (db: Db, id: string) => callH(db.query(`select app.withdraw_room_request($1)`, [id]))
+
+// Editing a student's details -------------------------------------------------------------
+
+export type StudentEdit = { name: string; contact_number: string; permanent_address: string; parent_email: string; admission_note_ref: string }
+/** The hall office or admin corrects a student's record. The email stays: it is how their account was linked. */
+export async function updateStudent(db: Db, collegeId: string, studentId: string, s: StudentEdit) {
+  const { rowCount } = await callH(db.query(`
+    update students set name = $3, contact_number = nullif($4, ''), permanent_address = nullif($5, ''), parent_email = nullif(lower($6), ''), admission_note_ref = nullif($7, '')
+    where id = $1 and college_id = $2`,
+    [studentId, collegeId, s.name.trim(), s.contact_number.trim(), s.permanent_address.trim(), s.parent_email.trim(), s.admission_note_ref.trim()]))
+  if (!rowCount) throw new Error('You cannot change this student’s details')
+}
+export const updateMyContact = (db: Db, collegeId: string, phone: string, address: string) =>
+  callH(db.query(`select app.update_my_contact($1, $2, $3)`, [collegeId, phone.trim() || null, address]))

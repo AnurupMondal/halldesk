@@ -3,9 +3,9 @@ import { redirect } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
 import { Empty, Fact, PageTitle, Panel, Stat } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
-import { listRoomRequests, listStudents, occupancy, ROLE_NAMES } from '@/lib/hall'
+import { getStudent, listRoomRequests, listStudents, occupancy, ROLE_NAMES } from '@/lib/hall'
 import { ActionForm, TextArea, TextField } from '@/components/form'
-import { requestRoomAction, withdrawRoomAction } from './actions'
+import { requestRoomAction, updateMyContactAction, withdrawRoomAction } from './actions'
 import { MODULES } from '@/lib/modules'
 import { DuesPanel } from '@/components/dues-panel'
 import { listMesses, listPayments, studentDues } from '@/lib/money'
@@ -41,7 +41,8 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
 
   if (!isStaff) {
     const { me, dues, payments, notices, complaints, request } = await asMe(async (db) => {
-      const [me] = await listStudents(db, cid)
+      const [listed] = await listStudents(db, cid)
+      const me = listed && { ...listed, address: (await getStudent(db, cid, listed.id))?.permanent_address ?? '' }
       const money = me && on('charges') ? { dues: await studentDues(db, me.id), payments: await listPayments(db, me.id) } : { dues: null, payments: [] }
       return {
         me, ...money,
@@ -99,6 +100,15 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
                 </Link>
               )) : <Empty>None open.</Empty>}
               <div className="mt-3"><Link href={`/c/${cid}/complaints`} className="text-sm text-[var(--accent-ink)]">File a complaint →</Link></div>
+            </Panel>
+          )}
+          {me && (
+            <Panel title="Your contact details">
+              <ActionForm action={updateMyContactAction.bind(null, cid)} submit="Save" tone="plain" className="grid gap-3">
+                <TextField label="Phone number" name="contact_number" type="tel" defaultValue={me.contact_number ?? ''} maxLength={20} />
+                <TextArea label="Permanent address" name="permanent_address" defaultValue={me.address} maxLength={500} />
+              </ActionForm>
+              <p className="mt-2 text-xs text-[var(--muted-ink)]">For your name, email or parent’s email, ask the hall office.</p>
             </Panel>
           )}
         </div>
