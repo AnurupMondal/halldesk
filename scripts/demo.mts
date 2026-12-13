@@ -12,6 +12,7 @@ import * as meals from '../lib/meals'
 import * as accounts from '../lib/accounts'
 import * as life from '../lib/life'
 import * as stock from '../lib/stock'
+import * as upkeep from '../lib/upkeep'
 import { MODULES } from '../lib/modules'
 
 const email = process.argv[2] ?? process.env.DEV_ADMIN_EMAIL
@@ -89,6 +90,10 @@ const ids = await withUser(user.id, 'web', async (db) => {
   for (const [item, qty, note] of [['Bed with mattress', 2, ''], ['Study table', 2, 'One top scratched'], ['Chair', 2, ''], ['Ceiling fan', 1, ''], ['Room keys', 2, '']] as const) {
     await hall.addRoomItem(db, k101.id, item, qty, note)
   }
+  // Upkeep: one job overdue, one due soon, one never recorded.
+  await upkeep.addUpkeep(db, kaveri, 'Clean the overhead water tank', 90, meals.addDays(today, -104))
+  await upkeep.addUpkeep(db, kaveri, 'Check fire extinguishers', 180, meals.addDays(today, -170))
+  await upkeep.addUpkeep(db, nilgiri, 'Pest control', 60, null)
   const first = await hall.getStudent(db, college, students[0].id)
   await hall.updateStudent(db, college, students[0].id, { name: first!.name, contact_number: first!.contact_number ?? '', permanent_address: first!.permanent_address ?? '',
     parent_email: first!.parent_email ?? '', admission_note_ref: first!.admission_note_ref ?? '', blood_group: 'B+', emergency_contact: 'Rekha Sharma (mother), 98450 12345' })
