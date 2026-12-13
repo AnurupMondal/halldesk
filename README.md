@@ -87,7 +87,7 @@ elections.
   an online applicant's college ID before admitting (the Students page says so).
 - Fines and damage charges: deliberately left out of the ledger for now; the room's condition on
   leaving and its item list are recorded, so the office can charge through a normal bill line.
-- Tenders, and comparing cost a plate between colleges (each mess sees its own cost a plate from
-  priced store receipts and the headcount).
+- Tenders. (Cost a plate is compared between colleges through shared scorecards, which now show
+  it from priced store receipts and the headcount.)
 - Photos and bills are stored in Postgres (up to 2 MB each). Move them to object storage before
   heavy use.

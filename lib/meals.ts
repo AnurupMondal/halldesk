@@ -234,12 +234,12 @@ export async function withdrawScorecard(db: Db, messId: string) {
 
 export type SharedMonth = {
   college: string; mess: string; month: string; rated: number; avg_stars: number | null; expected: number; scanned: number
-  complaints: number; closed: number; median_hours: number | null
+  complaints: number; closed: number; median_hours: number | null; grocery: number | null
 }
 /** A shared scorecard's last twelve full months; empty if the link is wrong or withdrawn. */
 export async function sharedScorecard(db: Db, token: string) {
   const { rows } = await call(db.query(`
-    select college, mess, to_char(month, 'YYYY-MM-DD') as month, rated, avg_stars::float, expected, scanned, complaints, closed, median_hours::float
+    select college, mess, to_char(month, 'YYYY-MM-DD') as month, rated, avg_stars::float, expected, scanned, complaints, closed, median_hours::float, grocery::float
     from app.shared_scorecard($1)`, [token]))
   return rows as SharedMonth[]
 }

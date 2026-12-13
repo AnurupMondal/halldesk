@@ -220,8 +220,11 @@ describe('caterer scorecard', () => {
     await expect(as(outsider, (db) => db.query(`select * from app.scorecard_of($1, $2)`, [mess, lastMonth]))).rejects.toThrow(/permission denied/)
     const token = await as(cook, (db) => meals.shareScorecard(db, mess))
     expect(await as(cook, (db) => meals.shareScorecard(db, mess))).toBe(token)
+    // A priced grocery receipt last month shows on the shared card.
+    await pool.query(`insert into stock_items (college_id, mess_id, name, unit) values ($1, $2, 'Rice', 'kg')`, [college, mess])
+    await pool.query(`insert into stock_moves (college_id, item_id, qty, amount, on_date, created_by) select $1, id, 10, 1100, $3, 'x' from stock_items where mess_id = $2`, [college, mess, lm(5)])
     const seen = await as(outsider, (db) => meals.sharedScorecard(db, token))
-    expect(seen.find((m) => m.month === lastMonth)).toMatchObject({ mess: 'Central Mess', rated: 1, avg_stars: 4 })
+    expect(seen.find((m) => m.month === lastMonth)).toMatchObject({ mess: 'Central Mess', rated: 1, avg_stars: 4, grocery: 1100 })
     expect(await as(outsider, (db) => meals.sharedScorecard(db, 'wrong'))).toEqual([])
     await as(cook, (db) => meals.withdrawScorecard(db, mess))
     expect(await as(outsider, (db) => meals.sharedScorecard(db, token))).toEqual([])
