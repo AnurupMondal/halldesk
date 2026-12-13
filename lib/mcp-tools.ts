@@ -264,6 +264,9 @@ export function buildServer(userId: string, catalog?: { name: string; descriptio
   tool('post_atr', 'Post an action taken report on a complaint and set its status (hall warden; mess manager for mess complaints).',
     z.object({ college_id: college, complaint_id: id('Complaint'), body: z.string().min(1), status: z.enum(['open', 'in_progress', 'closed']) }),
     async ({ college_id, complaint_id, body, status }, db) => { await needs(db, college_id, 'complaints'); return { atr_id: await complaints.postAtr(db, complaint_id, body, status) } })
+  tool('assign_complaint', 'Name the worker fixing a complaint (e.g. "Ramesh, electrician"); records it in the action history and marks the complaint in progress. Same people as post_atr.',
+    z.object({ college_id: college, complaint_id: id('Complaint'), worker: z.string().min(1).max(80) }),
+    async ({ college_id, complaint_id, worker }, db) => { await needs(db, college_id, 'complaints'); await complaints.assignComplaint(db, complaint_id, worker); return { ok: true } })
 
   // Staff, payroll, grants and statements. Preparing and approving payroll stay in the web app,
   // where the two sign-offs are seen by people.

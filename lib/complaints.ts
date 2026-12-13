@@ -13,12 +13,12 @@ export type Status = keyof typeof STATUSES
 
 export type Complaint = {
   id: string; student: string; student_id: string; hall: string; room: string | null; category: Category; title: string; details: string | null
-  has_photo: boolean; status: Status; created_at: Date; closed_at: Date | null; atrs: number; mine: boolean
+  has_photo: boolean; status: Status; created_at: Date; closed_at: Date | null; assigned_to: string | null; atrs: number; mine: boolean
 }
 
 const COLUMNS = `
   x.id, coalesce(s.name, 'Former resident') as student, x.student_id, h.name as hall, x.category, x.title, x.details, x.photo is not null as has_photo,
-  x.status, x.created_at, x.closed_at, (s.user_id is not distinct from app.uid()) as mine,
+  x.status, x.created_at, x.closed_at, x.assigned_to, (s.user_id is not distinct from app.uid()) as mine,
   (select r.number from allotments a join rooms r on r.id = a.room_id where a.student_id = x.student_id and a.end_date is null) as room,
   (select count(*)::int from atrs t where t.complaint_id = x.id) as atrs`
 
@@ -50,6 +50,10 @@ export async function fileComplaint(db: Db, collegeId: string, c: { category: st
 export async function postAtr(db: Db, complaintId: string, body: string, status: string) {
   const { rows } = await call(db.query(`select app.post_atr($1, $2, $3) as id`, [complaintId, body, status]))
   return rows[0].id as string
+}
+
+export async function assignComplaint(db: Db, complaintId: string, who: string) {
+  await call(db.query(`select app.assign_complaint($1, $2)`, [complaintId, who]))
 }
 
 export async function complaintPhoto(db: Db, id: string) {

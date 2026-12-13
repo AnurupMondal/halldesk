@@ -31,6 +31,7 @@ const ROLES: { title: string; who: string; items: [string, string][] }[] = [
       ['Take a room out of service for repairs', 'Occupancy → Rooms out of service'],
       ['Night roll call and the late-entry register', 'Roll call'],
       ['Approve leave; mark students out and back', 'Leave'],
+      ['Send a worker to a complaint and report what was done', 'Complaints → the complaint (wardens; mess managers for mess complaints)'],
       ['Record a payment and print the receipt', 'A student’s page → Record payment'],
       ['Sign visitors in and out', 'Hall life → Visitors'],
       ['Post a notice residents must confirm', 'Hall life → tick “Residents must confirm”'],

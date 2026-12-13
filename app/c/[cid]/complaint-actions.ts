@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/components/form'
-import { asMe } from '@/lib/college'
+import { asMe, loadCollege } from '@/lib/college'
 import * as hall from '@/lib/hall'
 import * as complaints from '@/lib/complaints'
 
@@ -32,6 +32,17 @@ export async function postAtrAction(cid: string, id: string, _: FormState, d: Fo
     await asMe((db) => complaints.postAtr(db, id, text(d, 'body'), text(d, 'status')))
     revalidatePath(`/c/${cid}/complaints`, 'layout')
     return { ok: 'Report posted. The student can see it now.' }
+  } catch (e) {
+    return { error: hall.friendly(e).message }
+  }
+}
+
+export async function assignComplaintAction(cid: string, id: string, _: FormState, d: FormData): Promise<FormState> {
+  try {
+    if (!(await loadCollege(cid)).on('complaints')) return { error: 'The complaints module is switched off for this college' }
+    await asMe((db) => complaints.assignComplaint(db, id, text(d, 'who')))
+    revalidatePath(`/c/${cid}/complaints`, 'layout')
+    return { ok: 'Assigned. The student can see who is fixing it.' }
   } catch (e) {
     return { error: hall.friendly(e).message }
   }

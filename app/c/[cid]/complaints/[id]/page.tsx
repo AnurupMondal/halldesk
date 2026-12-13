@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ActionForm, SelectField, TextArea } from '@/components/form'
+import { ActionForm, SelectField, TextArea, TextField } from '@/components/form'
 import { PrintButton } from '@/components/print-button'
 import { Fact, PageTitle, Panel } from '@/components/shell'
 import { asMe, isUuid, loadCollege } from '@/lib/college'
 import { CATEGORIES, getComplaint, STATUSES } from '@/lib/complaints'
-import { postAtrAction } from '../../complaint-actions'
+import { assignComplaintAction, postAtrAction } from '../../complaint-actions'
 
 const when = (d: Date) => new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })
 
@@ -32,6 +32,7 @@ export default async function ComplaintPage({ params }: PageProps<'/c/[cid]/comp
           <Fact label="Hall">{c.hall}{c.room ? `, room ${c.room}` : ''}</Fact>
           <Fact label="Filed">{when(c.created_at)}</Fact>
           {c.closed_at && <Fact label="Closed">{when(c.closed_at)}</Fact>}
+          {c.assigned_to && <Fact label="Being fixed by">{c.assigned_to}</Fact>}
           {c.details && <p className="mt-4 whitespace-pre-line text-[15px]">{c.details}</p>}
           {c.has_photo && (
             // eslint-disable-next-line @next/next/no-img-element -- private photo served through a signed-in route
@@ -49,6 +50,13 @@ export default async function ComplaintPage({ params }: PageProps<'/c/[cid]/comp
             )) : <p className="text-[15px] text-[var(--muted-ink)]">No report yet. It shows on the warden’s complaints list.</p>}
             {c.reports.length > 0 && <p className="mt-8 hidden text-right text-sm print:block">Signature of the warden</p>}
           </Panel>
+          {c.can_answer && c.status !== 'closed' && (
+            <Panel title={c.assigned_to ? 'Reassign' : 'Assign to a worker'} className="no-print">
+              <ActionForm action={assignComplaintAction.bind(null, cid, c.id)} submit="Assign">
+                <TextField label="Name and trade" name="who" required maxLength={80} placeholder="e.g. Ramesh, electrician" defaultValue={c.assigned_to ?? ''} />
+              </ActionForm>
+            </Panel>
+          )}
           {c.can_answer && (
             <Panel title="Post an action taken report" className="no-print">
               <ActionForm action={postAtrAction.bind(null, cid, c.id)} submit="Post report">

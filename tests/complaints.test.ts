@@ -261,3 +261,17 @@ describe('guest rooms', () => {
     await expect(as(clerk, (db) => life.decideGuestBooking(db, d, true, ''))).rejects.toThrow(/withdrawn/)
   })
 })
+
+describe('assigning a worker', () => {
+  it('lets the warden name who is fixing it, records it, and refuses others', async () => {
+    await expect(as(kid, (db) => complaints.assignComplaint(db, messy, 'Ramesh'))).rejects.toThrow(/Only the hall warden|No such complaint/)
+    await expect(as(warden, (db) => complaints.assignComplaint(db, repair, 'Ramesh'))).rejects.toThrow(/closed/)
+    // The student's room was vacated by an earlier test, so file this one directly.
+    const other = (await pool.query(`insert into complaints (college_id, student_id, hall_id, category, title)
+      select college_id, student_id, hall_id, 'repair', 'Fan not working' from complaints where id = $1 returning id`, [repair])).rows[0].id
+    await expect(as(warden, (db) => complaints.assignComplaint(db, other, '  '))).rejects.toThrow(/worker/)
+    await as(warden, (db) => complaints.assignComplaint(db, other, '  Ramesh, electrician '))
+    const c = (await as(kid, (db) => complaints.getComplaint(db, other)))!
+    expect([c.assigned_to, c.status, c.reports.at(-1)?.body]).toEqual(['Ramesh, electrician', 'in_progress', 'Assigned to Ramesh, electrician'])
+  })
+})
