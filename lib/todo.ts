@@ -37,6 +37,7 @@ export async function todo(db: Db, collegeId: string, on: (key: string) => boole
     add(await n(`select count(*) n from payouts where college_id = $1 and approved_at is not null and handed_over_on is null`), 'Cheques to hand over', 'approved, not yet signed for', '/payouts')
   }
   if (on('hall_life')) {
+    add(await n(`select count(*) n from guest_bookings b where college_id = $1 and status = 'requested' and app.runs_hall(b.college_id, b.hall_id)`), 'Guest rooms to confirm', 'requests from students', '/life/guests')
     add(await n(`select count(*) n from visitors where college_id = $1 and out_at is null and (in_at at time zone 'Asia/Kolkata')::date = app.today()`),
       'Visitors in', 'signed in today, not yet out', '/life/visitors')
   }
