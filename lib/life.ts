@@ -18,8 +18,11 @@ export async function listNotices(db: Db, collegeId: string) {
            app.person_name(n.college_id, n.posted_by) as by, n.created_at, app.can_post_notice(n.college_id, n.hall_id) as can_edit,
            n.needs_ack, exists (select 1 from notice_acks k where k.notice_id = n.id and k.student_id = app.my_student(n.college_id)) as acked,
            -- Row-level security: a student counts only their own confirmation; those who post see all.
-           (select count(*) from notice_acks k where k.notice_id = n.id)::int as acks,
-           (select count(*) from allotments a where a.end_date is null and a.college_id = n.college_id and (n.hall_id is null or a.hall_id = n.hall_id))::int as audience
+           -- Audience: current residents (of the hall, or the college) who have joined the app, as in app.notice_readers.
+           (select count(*) from notice_acks k join allotments a on a.student_id = k.student_id and a.end_date is null join students s on s.id = a.student_id
+            where k.notice_id = n.id and a.college_id = n.college_id and (n.hall_id is null or a.hall_id = n.hall_id) and s.user_id is not null)::int as acks,
+           (select count(*) from allotments a join students s on s.id = a.student_id
+            where a.end_date is null and a.college_id = n.college_id and (n.hall_id is null or a.hall_id = n.hall_id) and s.user_id is not null)::int as audience
     from notices n left join halls h on h.id = n.hall_id
     where n.college_id = $1 and (n.expires_on is null or n.expires_on >= app.today())
       and (n.event_at is null or n.event_at >= now() - interval '1 day')

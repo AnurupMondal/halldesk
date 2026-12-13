@@ -222,3 +222,19 @@ it('takes online applications only while open, and admits an applicant linked to
   await as(admin, (db) => apps.setApplications(db, college, false))
   await expect(as(applicant, (db) => apps.applyForHall(db, token, input))).rejects.toThrow(/closed/)
 })
+
+it('erasing a student clears late-entry reasons, in the table and the audit log', async () => {
+  const meals = await import('@/lib/meals')
+  const { id } = await as(admin, (db) => hall.admitStudent(db, college, { name: 'Farah', email: 'farah@example.test' }))
+  const h = (await pool.query(`select id from halls where college_id = $1 and name = 'Other'`, [college])).rows[0].id
+  await as(admin, (db) => hall.addRooms(db, college, h, '888', 'single'))
+  const room = (await pool.query(`select id from rooms where hall_id = $1 and number = '888'`, [h])).rows[0].id
+  await as(admin, (db) => hall.allotRoom(db, id, room))
+  await as(admin, (db) => meals.recordLateEntry(db, id, new Date(Date.now() - 3600e3), 'Was at the clinic'))
+  await pool.query(`update allotments set end_date = current_date where student_id = $1 and end_date is null`, [id])
+  // No bills here: pretend the month is billed so the erase is allowed.
+  await pool.query(`insert into bill_runs (college_id, hall_id, month, finalised_by) values ($1, $2, date_trunc('month', current_date)::date, 'r-admin') on conflict do nothing`, [college, h]).catch(() => {})
+  await as(admin, (db) => hall.eraseStudent(db, id))
+  expect((await pool.query(`select reason from late_entries where student_id = $1`, [id])).rows[0].reason).toBeNull()
+  expect((await pool.query(`select count(*)::int n from audit_log where details::text like '%Was at the clinic%'`)).rows[0].n).toBe(0)
+})

@@ -148,3 +148,19 @@ describe('expected visitors', () => {
     expect((await as(kid, (db) => life.listVisits(db, college))).find((x) => x.id === v)).toMatchObject({ name: 'Mr Rao', purpose: 'Father' })
   })
 })
+
+describe('after a student moves hall', () => {
+  it('drops their confirmation from the old hall’s count and cancels the visitors they expected there', async () => {
+    const t = (await pool.query(`select app.today()::text d`)).rows[0].d as string
+    const n = await as(clerk, (db) => life.postNotice(db, college, { hall_id: nilgiri, title: 'Fire drill on Friday', needs_ack: true }))
+    await as(kid, (db) => life.ackNotice(db, n))
+    const e = await as(kid, (db) => life.expectVisitor(db, college, { name: 'Mrs Rao', phone: '', on: t, note: '' }))
+    await pool.query(`insert into rooms (college_id, hall_id, number, type) values ($1, $2, '202', 'single')`, [college, kaveri])
+    const r202 = (await pool.query(`select id from rooms where number = '202'`)).rows[0].id
+    await pool.query(`update allotments set end_date = current_date where student_id = $1 and end_date is null`, [anil])
+    await pool.query(`insert into allotments (student_id, room_id) values ($1, $2)`, [anil, r202])
+    const office = (await as(clerk, (db) => life.listNotices(db, college))).find((x) => x.id === n)!
+    expect([office.acks, office.audience]).toEqual([0, 1])
+    await expect(as(clerk, (db) => life.arriveExpected(db, e))).rejects.toThrow(/cancelled/)
+  })
+})

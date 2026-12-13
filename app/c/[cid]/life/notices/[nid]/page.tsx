@@ -20,7 +20,7 @@ export default async function NoticeReaders({ params }: PageProps<'/c/[cid]/life
   return (
     <>
       <PageTitle label={data.n.hall ?? 'Whole college'} light="Who has read" bold={data.n.title}>
-        {read.length} of {data.readers.length} residents have confirmed. <Link href={`/c/${cid}/life`} className="text-[var(--accent-ink)]">Back to notices</Link>
+        {read.length} of {data.readers.length} residents have confirmed. Residents who have not joined the app are not counted. <Link href={`/c/${cid}/life`} className="text-[var(--accent-ink)]">Back to notices</Link>
       </PageTitle>
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title={`Not yet · ${unread.length}`}>

@@ -167,6 +167,7 @@ export async function dietAction(cid: string, _: FormState, d: FormData) {
 
 export async function lateEntryAction(cid: string, _: FormState, d: FormData) {
   return attempt(cid, async () => {
+    if (!(await loadCollege(cid)).on('leave')) return { error: 'The leave module is switched off for this college' }
     const student = String(d.get('student') ?? ''), at = String(d.get('came_in_at') ?? '')
     if (!student || !at) return { error: 'Choose the student and the time they came in' }
     const when = new Date(`${at}:00+05:30`)
@@ -178,6 +179,7 @@ export async function lateEntryAction(cid: string, _: FormState, d: FormData) {
 
 export async function deleteLateEntryAction(cid: string, id: string) {
   return attempt(cid, async () => {
+    if (!(await loadCollege(cid)).on('leave')) return { error: 'The leave module is switched off for this college' }
     await asMe((db) => meals.deleteLateEntry(db, id))
     return { ok: 'Removed.' }
   })

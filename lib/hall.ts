@@ -349,7 +349,7 @@ export const eraseStudent = (db: Db, studentId: string) => callH(db.query(`selec
 // Everything the college holds about the signed-in student (India's DPDP Act gives them the right
 // to a summary of their personal data). Row-level security limits each table to rows this student
 // may already see; secrets and photo bytes are left out.
-const MY_TABLES = ['allotments', 'ledger', 'payments', 'leaves', 'skips', 'scans', 'meal_ratings', 'roll_marks', 'late_entries', 'complaints', 'room_requests', 'guest_bookings', 'visitors', 'parent_links'] as const
+const MY_TABLES = ['allotments', 'ledger', 'payments', 'leaves', 'skips', 'scans', 'meal_ratings', 'roll_marks', 'late_entries', 'complaints', 'room_requests', 'guest_bookings', 'visitors', 'expected_visits', 'notice_acks', 'parent_links'] as const
 // leaves is granted column by column (the parent's token stays hidden), so name its columns.
 const LEAVE_COLS = `(select id, student_id, hall_id, from_date, to_date, reason, status, parent_decided_at, decided_by, decided_at, decision_note, out_at, out_by, in_at, in_by, created_at from leaves)`
 const HIDE = `- 'photo' - 'token' - 'parent_token' - 'college_id'`

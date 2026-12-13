@@ -28,6 +28,7 @@ export const postNoticeAction = async (cid: string, _: FormState, d: FormData) =
   return { ok: 'Posted.' }
 })
 export const ackNoticeAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await hallLifeOn(cid)
   await asMe((db) => life.ackNotice(db, id)); return { ok: 'Thank you. The hall office can see you have read it.' }
 })
 export const removeNoticeAction = async (cid: string, id: string) => attempt(cid, async () => {
