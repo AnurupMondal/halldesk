@@ -8,7 +8,7 @@ import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
 import { listHalls } from '@/lib/hall'
 import { absentees, addDays, dayName, listLateEntries, rollSheet } from '@/lib/meals'
-import { today } from '@/lib/money'
+import { now, today } from '@/lib/money'
 import { deleteLateEntryAction, lateEntryAction, takeRollAction } from '../meal-actions'
 
 const time = (d: Date) => new Date(d).toLocaleString('en-IN', { timeStyle: 'short', dateStyle: 'medium', timeZone: 'Asia/Kolkata' })
@@ -34,7 +34,7 @@ export default async function RollCall({ params, searchParams }: PageProps<'/c/[
       late: (await listLateEntries(db, cid)).filter((l) => l.hall === halls.find((h) => h.id === hallId)?.name),
     }
   })
-  const nowIst = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 16)
+  const nowIst = new Date(now() + 5.5 * 3600e3).toISOString().slice(0, 16)
   const counts = { leave: sheet.lines.filter((l) => l.on_leave).length, absent: sheet.lines.filter((l) => l.status === 'absent').length }
 
   return (
@@ -92,7 +92,7 @@ export default async function RollCall({ params, searchParams }: PageProps<'/c/[
               {l.times_30 >= 3 && <span className="mono-label ml-2 text-[var(--danger)]">{l.times_30} times in 30 days</span>}
               <span className="block text-xs text-[var(--muted-ink)]">{time(l.came_in_at)}{l.reason ? ` · ${l.reason}` : ''}{l.recorded_by ? ` · recorded by ${l.recorded_by}` : ''}</span>
             </span>
-            {Date.now() - new Date(l.created_at).getTime() < 864e5 && <ActionForm action={deleteLateEntryAction.bind(null, cid, l.id)} submit="Remove" tone="plain" />}
+            {now() - new Date(l.created_at).getTime() < 864e5 && <ActionForm action={deleteLateEntryAction.bind(null, cid, l.id)} submit="Remove" tone="plain" />}
           </div>
         )) : <Empty>Nobody has come in late.</Empty>}
       </Panel>

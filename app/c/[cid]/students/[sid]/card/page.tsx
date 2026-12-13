@@ -32,6 +32,8 @@ export default async function IdCard({ params }: PageProps<'/c/[cid]/students/[s
         </header>
         <div className="flex flex-1 gap-[3mm] p-[3mm]">
           {s.has_photo
+            // next/image would fetch the photo without the viewer's session, so a plain img it is.
+            // eslint-disable-next-line @next/next/no-img-element
             ? <img src={`/c/${cid}/students/${sid}/photo`} alt={`Photograph of ${s.name}`} className="h-[30mm] w-[24mm] shrink-0 rounded-[1mm] border border-black/20 object-cover" />
             : <div className="grid h-[30mm] w-[24mm] shrink-0 place-items-center rounded-[1mm] border border-dashed border-black/40 text-center text-[6pt] text-black/50">Paste photo</div>}
           <div className="flex min-w-0 flex-1 flex-col gap-[1.2mm]">

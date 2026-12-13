@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from 'react'
 import { GlassButton } from '@/components/liquid-glass'
 import { TextField, type FormState } from '@/components/form'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
@@ -49,13 +49,12 @@ export function Scanner({ meals, defaultMeal, action }: {
   const [camera, setCamera] = useState<'off' | 'on' | 'unsupported'>('off')
   const video = useRef<HTMLVideoElement>(null)
   const last = useRef({ code: '', at: 0 })
-  const mealRef = useRef(meal)
-  mealRef.current = meal
-
   const submit = (code: string) => {
     if (!code.trim()) return
-    start(async () => setResult(await action(mealRef.current, code)))
+    start(async () => setResult(await action(meal, code)))
   }
+  // The camera loop outlives renders; this always sees the meal picked now.
+  const onScan = useEffectEvent(submit)
 
   useEffect(() => {
     if (camera !== 'on') return
@@ -75,7 +74,7 @@ export function Scanner({ meals, defaultMeal, action }: {
           const now = Date.now()
           if (hit && (hit.rawValue !== last.current.code || now - last.current.at > 4000)) {
             last.current = { code: hit.rawValue, at: now }
-            submit(hit.rawValue)
+            onScan(hit.rawValue)
           }
         }, 300)
       } catch {

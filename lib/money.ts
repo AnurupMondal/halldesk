@@ -9,6 +9,8 @@ const call = async <T>(p: Promise<T>) => { try { return await p } catch (e) { th
 /** First day of the month as YYYY-MM-01, from 'YYYY-MM' or a date. */
 // shortcut: every college is in India, so "today" is India's date; make it per college if that changes.
 export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+/** The clock, for server pages: they render once per request, so reading it there is fine. */
+export const now = () => Date.now()
 export function monthStart(m?: string) {
   const d = m && /^\d{4}-\d{2}/.test(m) ? m.slice(0, 7) : today().slice(0, 7)
   return `${d}-01`

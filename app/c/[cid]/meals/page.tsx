@@ -4,7 +4,7 @@ import { RateStars, SkipButton } from '@/components/meal-controls'
 import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
 import { addDays, dayName, DIETS, getRules, listExtras, MEAL_NAMES, myDiet, myMeals, myScanCode, type MyDay } from '@/lib/meals'
-import { monthName, rupees, today } from '@/lib/money'
+import { monthName, now as clock, rupees, today } from '@/lib/money'
 import { dietAction, rateAction, skipAction } from '../meal-actions'
 import { ActionForm, SelectField } from '@/components/form'
 
@@ -23,7 +23,7 @@ export default async function Meals({ params }: PageProps<'/c/[cid]/meals'>) {
     extras: await listExtras(db, cid, { month: `${t.slice(0, 7)}-01` }),
   }))
   const qr = code ? await QRCode.toString(code, { type: 'svg', margin: 4, color: { dark: '#0b0b12', light: '#ffffff' } }) : null
-  const now = Date.now()
+  const now = clock()
   const days = Object.entries(Object.groupBy(week, (m) => m.day))
   const servedAt = (m: MyDay) => Date.parse(`${m.day}T${rules.meal_times[m.meal]}:00+05:30`)
   const toRate = [...past, ...week.filter((m) => m.day === t)].filter((m) => servedAt(m) <= now && !m.away && !m.skipped).reverse()

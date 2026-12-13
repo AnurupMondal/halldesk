@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { AutoRefresh } from '@/components/auto-refresh'
 import { asMe, loadCollege } from '@/lib/college'
 import { dayName, DIETS, dietCounts, getMenu, getRules, headcount, servedMeals } from '@/lib/meals'
-import { today } from '@/lib/money'
+import { now as clock, today } from '@/lib/money'
 import { pickMess } from '@/app/c/[cid]/mess/pick'
 
 /** For a screen at the mess entrance: today's menu, which meal is on, and the numbers. Refreshes every minute. */
@@ -19,7 +19,7 @@ export default async function MessScreen({ params, searchParams }: PageProps<'/m
   }))
   const weekday = ((new Date(`${t}T00:00:00Z`).getUTCDay() + 6) % 7) + 1  // ISO: Monday 1
   const meals = servedMeals(rules)
-  const now = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(11, 16)  // HH:MM in IST
+  const now = new Date(clock() + 5.5 * 3600e3).toISOString().slice(11, 16)  // HH:MM in IST
   // The meal on now is the last one whose time has come; before breakfast, breakfast is next.
   const current = [...meals].reverse().find((m) => m.at <= now)?.meal ?? meals[0]?.meal
 
