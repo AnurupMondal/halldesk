@@ -45,6 +45,7 @@ const ROLES: { title: string; who: string; items: [string, string][] }[] = [
       ['Today’s numbers, by meal and by diet', 'Mess → Headcount'],
       ['Scan students at the counter', 'Mess → Counter'],
       ['Set the weekly menu', 'Mess → Menu'],
+      ['Record groceries received and issued; see what is running low', 'Mess → Store'],
       ['Put today’s menu and numbers on a TV at the entrance', 'Mess → Headcount → Open the entrance screen'],
       ['See the scorecard and share it with another college', 'Mess → Scorecard'],
     ],

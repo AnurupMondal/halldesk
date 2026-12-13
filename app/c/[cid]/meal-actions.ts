@@ -5,6 +5,7 @@ import type { FormState } from '@/components/form'
 import { asMe, loadCollege } from '@/lib/college'
 import * as hall from '@/lib/hall'
 import * as meals from '@/lib/meals'
+import * as stock from '@/lib/stock'
 import { monthName, today } from '@/lib/money'
 
 const text = (d: FormData, k: string) => String(d.get(k) ?? '').trim()
@@ -182,5 +183,25 @@ export async function deleteLateEntryAction(cid: string, id: string) {
     if (!(await loadCollege(cid)).on('leave')) return { error: 'The leave module is switched off for this college' }
     await asMe((db) => meals.deleteLateEntry(db, id))
     return { ok: 'Removed.' }
+  })
+}
+
+export async function addStockItemAction(cid: string, messId: string, _: FormState, d: FormData): Promise<FormState> {
+  return attempt(cid, async () => {
+    const low = text(d, 'low_at') ? Number(text(d, 'low_at')) : null
+    if (low != null && !(low >= 0)) return { error: 'The low mark is a number, 0 or more' }
+    await asMe((db) => stock.addStockItem(db, messId, text(d, 'name'), text(d, 'unit'), low))
+    return { ok: 'Added to the store.' }
+  })
+}
+
+export async function moveStockAction(cid: string, _: FormState, d: FormData): Promise<FormState> {
+  return attempt(cid, async () => {
+    if (!(await loadCollege(cid)).on('mess')) return { error: 'The mess module is switched off for this college' }
+    const qty = Number(text(d, 'qty'))
+    if (!(qty > 0)) return { error: 'Give a quantity above 0' }
+    const out = text(d, 'kind') === 'issue'
+    await asMe((db) => stock.moveStock(db, text(d, 'item'), out ? -qty : qty, text(d, 'note'), text(d, 'on') || today()))
+    return { ok: out ? 'Issue recorded.' : 'Receipt recorded.' }
   })
 }

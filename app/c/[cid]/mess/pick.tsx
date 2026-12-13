@@ -12,7 +12,7 @@ export async function pickMess(cid: string, asked: string | string[] | undefined
   return { messes, mess, canEdit: !!mess && (has('admin') || messIds.includes(mess.id)) }
 }
 
-const TABS = [['headcount', 'Headcount'], ['menu', 'Menu'], ['scan', 'Counter'], ['extras', 'Extras'], ['scorecard', 'Scorecard'], ['', 'Monthly bill']] as const
+const TABS = [['headcount', 'Headcount'], ['menu', 'Menu'], ['scan', 'Counter'], ['extras', 'Extras'], ['stock', 'Store'], ['scorecard', 'Scorecard'], ['', 'Monthly bill']] as const
 
 export async function MessTabs({ cid, messId, current }: { cid: string; messId?: string; current: string }) {
   const { has, on } = await loadCollege(cid)

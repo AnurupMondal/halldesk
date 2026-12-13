@@ -307,3 +307,18 @@ it('keeps blood group and emergency contact unless sent, and erasing clears them
   await as(admin, (db) => hall.eraseStudent(db, id))
   expect((await pool.query(`select blood_group, emergency_contact from students where id = $1`, [id])).rows[0]).toEqual({ blood_group: null, emergency_contact: null })
 })
+
+it('keeps the mess store balance as the sum of entries, never below zero, for its manager only', async () => {
+  const st = await import('@/lib/stock')
+  const money = await import('@/lib/money')
+  const mess = await as(admin, (db) => money.saveMess(db, college, { name: 'Store Mess', monthly_rate: 3000 }))
+  const rice = await as(admin, (db) => st.addStockItem(db, mess, 'Rice', 'kg', 20))
+  const t = (await pool.query(`select app.today()::text d`)).rows[0].d as string
+  await as(admin, (db) => st.moveStock(db, rice, 50, 'Bill 1', t))
+  await as(admin, (db) => st.moveStock(db, rice, -35, '', t))
+  await expect(as(admin, (db) => st.moveStock(db, rice, -20, '', t))).rejects.toThrow(/Only 15 kg/)
+  const [item] = await as(admin, (db) => st.listStock(db, mess))
+  expect([item.balance, item.used_7d, item.low]).toEqual([15, 35, true])
+  await pool.query(`insert into "user" (id, name, email) values ('r-cook', 'Cook', 'cook@example.test') on conflict do nothing`)
+  await expect(as({ id: 'r-cook' } as never, (db) => st.moveStock(db, rice, 5, '', t))).rejects.toThrow(/mess manager/)
+})
