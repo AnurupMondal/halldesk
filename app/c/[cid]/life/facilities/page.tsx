@@ -55,8 +55,8 @@ export default async function Facilities({ params, searchParams }: PageProps<'/c
           <Panel title="Booked from today">
             {booked.length ? booked.map((b) => (
               <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] py-2 text-[15px]">
-                <span>{dayName(b.on_date)}, {b.starts} · <b>{b.facility}</b> ({b.hall}) · {b.student}</span>
-                <ActionForm action={cancelFacilityBookingAction.bind(null, cid, b.id)} submit="Cancel" tone="plain" />
+                <span>{dayName(b.on_date)}, {b.starts} · <b>{b.facility}</b> ({b.hall}) · {b.student ?? "a former resident"}</span>
+                {b.hall_id && runs(b.hall_id) && <ActionForm action={cancelFacilityBookingAction.bind(null, cid, b.id)} submit="Cancel" tone="plain" />}
               </div>
             )) : <Empty>No bookings ahead.</Empty>}
           </Panel>

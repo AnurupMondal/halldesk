@@ -21,11 +21,11 @@ export async function slots(db: Db, facilityId: string, day: string) {
 /** Bookings the viewer may see from today on: their own, or with names for the halls they run. */
 export async function upcomingBookings(db: Db, collegeId: string) {
   const { rows } = await db.query(`
-    select b.id, f.name as facility, h.name as hall, b.on_date::text, to_char(b.starts, 'HH24:MI') starts, s.name as student
-    from facility_bookings b join facilities f on f.id = b.facility_id join halls h on h.id = f.hall_id join students s on s.id = b.student_id
+    select b.id, f.hall_id, f.name as facility, h.name as hall, b.on_date::text, to_char(b.starts, 'HH24:MI') starts, s.name as student
+    from facility_bookings b join facilities f on f.id = b.facility_id join halls h on h.id = f.hall_id left join students s on s.id = b.student_id
     where b.college_id = $1 and b.cancelled_at is null and b.on_date >= app.today()
     order by b.on_date, b.starts, f.name limit 200`, [collegeId])
-  return rows as { id: string; facility: string; hall: string; on_date: string; starts: string; student: string }[]
+  return rows as { id: string; hall_id: string; facility: string; hall: string; on_date: string; starts: string; student: string | null }[]
 }
 
 export const addFacility = async (db: Db, hallId: string, name: string, opens: string, closes: string, slotMinutes: number) =>
