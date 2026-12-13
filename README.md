@@ -46,7 +46,7 @@ screen, bill and agent tool.
 | Staff and payroll | Daily-wage staff, leave days, monthly payroll prepared by one person and approved by another, salary cheques |
 | Grants and expenses | Annual grant split among halls by the controlling warden, expenses with bill photos, overspending flagged |
 | Mess manager payouts | Money actually collected per mess and hall, collection sheet, cheque, handover date |
-| Reports | Statement per hall and consolidated, by financial year, printable |
+| Reports | Statement per hall and consolidated, by financial year, printable; month in the halls (moves, complaints and time to close, leave nights, roll absences, late entries, visitors, guest nights) |
 | Caterer scorecard | Ratings, meals eaten against expected, mess complaints and time to close; the caterer can share it with another college by link |
 | Hall life | Notices residents must confirm reading (the office sees who has not); Guest rooms for visiting family (request, confirm without double-booking, fee marked paid); Notices and events, visitor log (students can tell the gate whom to expect; one click signs them in), lost and found, hall and mess elections with secret ballot |
 

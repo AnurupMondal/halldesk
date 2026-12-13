@@ -37,6 +37,7 @@ export default async function Reports({ params, searchParams }: PageProps<'/c/[c
           <FilterSelect name="fy" label="Financial year" value={fy} options={years.map((y) => ({ value: y, label: y }))} />
           <GlassButton type="submit" size="lg">Show</GlassButton>
           <PrintButton />
+          <a href={`/c/${cid}/reports/month`} className="text-sm text-[var(--accent-ink)]">Month in the halls →</a>
         </form>
       </div>
       <p className="mono-label mb-2 hidden print:block">{college.name} · Statement of accounts · {fy}</p>

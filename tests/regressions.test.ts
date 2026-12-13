@@ -249,3 +249,16 @@ it('keeps the room’s condition noted when a student leaves', async () => {
   const s = await as(admin, (db) => hall.getStudent(db, college, id))
   expect(s!.allotments[0].out_note).toBe('Keys returned; chair broken')
 })
+
+it('counts a month’s leave nights and moves per hall, clipping leave at the month edges', async () => {
+  const { monthActivity } = await import('@/lib/month')
+  const h = (await pool.query(`select id from halls where college_id = $1 and name = 'Other'`, [college])).rows[0].id
+  const { id } = await as(admin, (db) => hall.admitStudent(db, college, { name: 'Hari', email: 'hari@example.test' }))
+  await as(admin, (db) => hall.addRooms(db, college, h, '890', 'single'))
+  const room = (await pool.query(`select id from rooms where hall_id = $1 and number = '890'`, [h])).rows[0].id
+  await pool.query(`insert into allotments (student_id, room_id, start_date) values ($1, $2, '2025-03-10')`, [id, room])
+  // 28 Feb to 3 Mar inclusive: 3 of its 4 nights fall in March.
+  await pool.query(`insert into leaves (college_id, student_id, hall_id, from_date, to_date, reason, status) values ($1, $2, $3, '2025-02-28', '2025-03-03', 'Home', 'approved')`, [college, id, h])
+  const before = (await as(admin, (db) => monthActivity(db, college, '2025-03-01', [h])))[0]
+  expect([before.moved_in, before.nights_away, before.leave_approved]).toEqual([1, 3, 1])
+})
