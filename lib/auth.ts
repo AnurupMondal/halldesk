@@ -17,7 +17,9 @@ export const auth = betterAuth({
   disabledPaths: ['/token'],
   plugins: [
     jwt({ disableSettingJwtHeader: true }),
-    mcp({ loginPage: '/sign-in', consentPage: '/consent', resource: mcpResource }),
+    // Access tokens are checked locally without a revocation lookup, so keep them short: an agent
+    // disconnected on the AI agents page stops working within ten minutes.
+    mcp({ loginPage: '/sign-in', consentPage: '/consent', resource: mcpResource, accessTokenExpiresIn: 600 }),
     cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
     nextCookies(), // must stay last
   ],

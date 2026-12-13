@@ -173,8 +173,8 @@ describe('extras and guest meals', () => {
     await expect(as(cook, (db) => meals.addExtra(db, mess, anilCode, 'x', -5))).rejects.toThrow(/price/)
     const after = (await as(cook, (db) => money.messPreview(db, mess, thisMonth))).find((l) => l.student_id === anil)!
     expect([after.extras, after.amount - before.amount]).toEqual([80, 80])
-    expect((await as(kid2, (db) => meals.listExtras(db, { month: thisMonth })))).toEqual([])
-    expect((await as(kid, (db) => meals.listExtras(db, { month: thisMonth }))).map((x) => x.item)).toEqual(['Guest lunch'])
+    expect((await as(kid2, (db) => meals.listExtras(db, college, { month: thisMonth })))).toEqual([])
+    expect((await as(kid, (db) => meals.listExtras(db, college, { month: thisMonth }))).map((x) => x.item)).toEqual(['Guest lunch'])
 
     await as(cook, (db) => meals.reverseExtra(db, id, 'Guest did not come'))
     await expect(as(cook, (db) => meals.reverseExtra(db, id, 'again'))).rejects.toThrow(/Already reversed/)

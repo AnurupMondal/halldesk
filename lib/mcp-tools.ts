@@ -13,6 +13,9 @@ import { isUuid } from './college'
 
 const id = (what: string) => z.string().refine(isUuid, `${what} must be an id from another tool`).describe(`${what} id`)
 const college = id('College')
+// A real calendar date or month, not just the right shape (2026-02-30 and 2026-13 are refused).
+const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v
+const date = () => z.string().refine((v) => { try { return isDay(v) } catch { return false } }, 'Use a real date as YYYY-MM-DD')
 
 export function buildServer(userId: string) {
   const server = new McpServer({ name: 'halldesk', version: '0.1.0' })
@@ -24,8 +27,23 @@ export function buildServer(userId: string) {
       return { isError: true, content: [{ type: 'text' as const, text: hall.friendly(e).message }] }
     }
   }
+  // Every id a tool is given must belong to the college it names, so naming a college with a
+  // module on cannot reach a mess, hall or student of one where it is off. Checked under the
+  // caller's own row-level security.
+  const owners: Record<string, [table: string, what: string]> = {
+    student_id: ['students', 'student'], hall_id: ['halls', 'hall'], mess_id: ['messes', 'mess'], room_id: ['rooms', 'room'],
+    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'],
+  }
+  const belongs = async (args: Record<string, unknown>, db: Parameters<Parameters<typeof withUser>[2]>[0]) => {
+    if (typeof args.college_id !== 'string') return
+    for (const [key, [table, what]] of Object.entries(owners)) {
+      if (typeof args[key] !== 'string') continue
+      const { rowCount } = await db.query(`select 1 from ${table} where id = $1 and college_id = $2`, [args[key], args.college_id])
+      if (!rowCount) throw new Error(`No such ${what} in this college`)
+    }
+  }
   const tool = <S extends z.ZodObject>(name: string, description: string, inputSchema: S, fn: (args: z.infer<S>, db: Parameters<Parameters<typeof withUser>[2]>[0]) => Promise<unknown>) =>
-    server.registerTool(name, { description, inputSchema }, ((args: z.infer<S>) => run((db) => fn(args, db))) as never)
+    server.registerTool(name, { description, inputSchema }, ((args: z.infer<S>) => run(async (db) => { await belongs(args, db); return fn(args, db) })) as never)
 
   tool('list_colleges', 'Colleges you belong to, with your roles there. Start here to get a college_id.', z.object({}),
     (_, db) => hall.myColleges(db))
@@ -67,7 +85,7 @@ export function buildServer(userId: string) {
 
   // Charges and payments. Finalising or reopening a bill, approving a payout and reversing a
   // payment are left out on purpose: those need a person to click in the web app.
-  const month = z.string().regex(/^\d{4}-\d{2}$/, 'Use YYYY-MM').describe('Month as YYYY-MM')
+  const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM').describe('Month as YYYY-MM')
   const needs = async (db: Parameters<Parameters<typeof withUser>[2]>[0], collegeId: string, key: string) => {
     const c = await hall.getCollege(db, collegeId)
     if (!c) throw new Error('No such college, or you are not a member')
@@ -90,7 +108,7 @@ export function buildServer(userId: string) {
     z.object({
       college_id: college, student_id: id('Student'), amount: z.number().positive().describe('Rupees'),
       method: z.enum(['cash', 'cheque', 'transfer']), reference: z.string().optional().describe('Cheque number or transfer reference'),
-      received_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('YYYY-MM-DD, default today'),
+      received_on: date().optional().describe('YYYY-MM-DD, default today'),
     }),
     async ({ college_id, student_id, ...p }, db) => {
       await needs(db, college_id, 'charges')
@@ -118,7 +136,7 @@ export function buildServer(userId: string) {
     async ({ college_id, mess_id, month }, db) => { await needs(db, college_id, 'payouts'); return { payout_id: await money.preparePayout(db, mess_id, month) } })
 
   // Mess and leave. Gate marking and counter scans need someone physically present, so agents get neither.
-  const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').describe('Date as YYYY-MM-DD')
+  const day = date().describe('Date as YYYY-MM-DD')
   const meal = z.enum(meals.MEALS)
 
   tool('get_menu', "A mess's weekly menu (weekday 1 = Monday).", z.object({ college_id: college, mess_id: id('Mess') }),
@@ -180,7 +198,7 @@ export function buildServer(userId: string) {
   tool('list_expenses', 'Spending recorded for a financial year, newest first.', z.object({ college_id: college, fy, hall_id: id('Hall').optional() }),
     async ({ college_id, fy: y, hall_id }, db) => { await needs(db, college_id, 'grants'); return accounts.listExpenses(db, college_id, y, hall_id) })
   tool('record_expense', 'Record money a hall spent (hall warden, hall clerk or admin). Attach the bill in the web app.',
-    z.object({ college_id: college, hall_id: id('Hall'), spent_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), category: z.enum(['repair', 'newspaper', 'magazine', 'supplies', 'electricity', 'other']), amount: z.number().positive(), description: z.string().min(1) }),
+    z.object({ college_id: college, hall_id: id('Hall'), spent_on: date(), category: z.enum(['repair', 'newspaper', 'magazine', 'supplies', 'electricity', 'other']), amount: z.number().positive(), description: z.string().min(1) }),
     async ({ college_id, ...e }, db) => { await needs(db, college_id, 'grants'); return { expense_id: await accounts.recordExpense(db, e) } })
   tool('hall_statement', 'Statement of accounts for one hall and financial year: money in, money out and the balance.', z.object({ college_id: college, hall_id: id('Hall'), fy }),
     async ({ college_id, hall_id, fy: y }, db) => { await needs(db, college_id, 'reports'); return accounts.hallStatement(db, hall_id, y) })
@@ -188,7 +206,7 @@ export function buildServer(userId: string) {
   // Extras and the scorecard. Adding an extra stays at the counter, where the student is present.
   tool('list_extras', 'Extras and guest meals added to mess bills this month: a mess’s (mess staff) or your own (students).',
     z.object({ college_id: college, mess_id: id('Mess').optional(), month }),
-    async ({ college_id, mess_id, month: m }, db) => { await needs(db, college_id, 'mess'); return meals.listExtras(db, { messId: mess_id, month: `${m}-01` }) })
+    async ({ college_id, mess_id, month: m }, db) => { await needs(db, college_id, 'mess'); return meals.listExtras(db, college_id, { messId: mess_id, month: `${m}-01` }) })
   tool('caterer_scorecard', 'A mess’s month: average meal ratings, meals eaten against headcount, mess complaints and how fast they closed.',
     z.object({ college_id: college, mess_id: id('Mess'), month }),
     async ({ college_id, mess_id, month: m }, db) => { await needs(db, college_id, 'scorecard'); return meals.scorecard(db, mess_id, `${m}-01`) })

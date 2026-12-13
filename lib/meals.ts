@@ -190,14 +190,14 @@ export async function addExtra(db: Db, messId: string, code: string, item: strin
 export const reverseExtra = (db: Db, id: string, why: string) => call(db.query(`select app.reverse_extra($1, $2)`, [id, why]))
 
 /** Extras on mess bills from a month on: a mess's, or what row-level security leaves (a student's own). */
-export async function listExtras(db: Db, opts: { messId?: string; studentId?: string; month: string }) {
+export async function listExtras(db: Db, collegeId: string, opts: { messId?: string; studentId?: string; month: string }) {
   const { rows } = await db.query(`
     select x.id, s.name as student, x.day::text, x.bill_month::text, x.item, x.amount::float, x.reverses, x.reason, x.created_at,
            exists (select 1 from mess_extras r where r.reverses = x.id) as reversed
     from mess_extras x join students s on s.id = x.student_id
-    where ($1::uuid is null or x.mess_id = $1) and ($2::uuid is null or x.student_id = $2)
+    where x.college_id = $4 and ($1::uuid is null or x.mess_id = $1) and ($2::uuid is null or x.student_id = $2)
       and x.bill_month >= $3::date
-    order by x.created_at desc`, [opts.messId ?? null, opts.studentId ?? null, opts.month])
+    order by x.created_at desc`, [opts.messId ?? null, opts.studentId ?? null, opts.month, collegeId])
   return rows as Extra[]
 }
 

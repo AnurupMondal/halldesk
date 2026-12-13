@@ -268,7 +268,17 @@ export function friendly(e: unknown): Error {
     if (err.constraint === 'payment_reversals_pkey') return new Error('This payment has already been reversed')
     return new Error('That already exists')
   }
+  // Postgres's own check failures name the constraint; ours (raise ... check_violation) are sentences.
+  if (err.code === '23514' && err.constraint) return new Error('That value is not allowed')
   if (err.code === '23514' || err.code === 'P0001') return new Error(err.message ?? 'Not allowed')
   if (err.code === '22P02') return new Error('Not found')
+  if (err.code === '22007' || err.code === '22008') return new Error('That is not a valid date')
+  if (err.code === '23503') return new Error('That refers to something that does not exist')
+  if (err.code === '23502') return new Error('Something required is missing')
+  // Any other database error would show table and column names: log it, say something plain.
+  if (err.code) {
+    console.error(e)
+    return new Error('Something went wrong and nothing was saved')
+  }
   return e instanceof Error ? e : new Error(String(e))
 }

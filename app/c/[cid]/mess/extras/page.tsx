@@ -18,7 +18,7 @@ export default async function Extras({ params, searchParams }: PageProps<'/c/[ci
   const { mess, canEdit } = await pickMess(cid, sp.mess)
   if (!mess) notFound()
   const month = `${today().slice(0, 7)}-01`
-  const extras = await asMe((db) => listExtras(db, { messId: mess.id, month }))
+  const extras = await asMe((db) => listExtras(db, cid, { messId: mess.id, month }))
   const total = extras.reduce((t, x) => t + x.amount, 0)
 
   return (

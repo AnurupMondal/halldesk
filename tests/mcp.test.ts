@@ -77,3 +77,23 @@ it('lists mess and leave tools, gated by their modules', async () => {
   const on = await tool(admin.id, 'list_leaves', { college_id: college })
   expect(on).toMatchObject({ error: false, data: [] })
 })
+
+it("refuses another college's mess, hall or student, even with a module on here", async () => {
+  // The admin runs a second college whose mess module is off.
+  const other = await hall.createCollege(admin, 'Second College')
+  const { messId, hallId } = await withUser(admin.id, 'web', async (db) => ({
+    messId: await (await import('@/lib/money')).saveMess(db, other, { name: 'Off Mess', monthly_rate: 3000 }),
+    hallId: await hall.saveHall(db, other, { name: 'Kaveri', rent_single: 2000, rent_twin: 1500, amenity_charge: 300 }),
+  }))
+  await withUser(admin.id, 'web', (db) => hall.updateCollege(db, college, { modules: ['charges', 'leave', 'mess'] }))
+  const menu = await tool(admin.id, 'set_menu', { college_id: college, mess_id: messId, weekday: 1, meal: 'lunch', items: 'Rice' })
+  expect(menu).toMatchObject({ error: true, data: 'No such mess in this college' })
+  expect(await tool(admin.id, 'list_hall_dues', { college_id: college, hall_id: hallId })).toMatchObject({ error: true, data: 'No such hall in this college' })
+})
+
+it('refuses dates that do not exist, in words', async () => {
+  const r = await tool(admin.id, 'skip_meal', { college_id: college, day: '2026-02-30', meal: 'lunch', skip: true })
+  expect(r.error).toBe(true)
+  expect(r.data).toMatch(/real date/)
+  expect(r.data).not.toMatch(/out of range/)
+})

@@ -33,7 +33,7 @@ export default async function Consent({ searchParams }: PageProps<'/consent'>) {
       ) : (
         <>
           <PageTitle label="Connect an AI agent" light="Let" bold={`${client.client_name ?? 'this agent'} act as you?`}>
-            It will be able to do what you can do in HallDesk, as {session.user.email}. Everything it changes is marked as an agent in the audit log. You can disconnect it any time from AI agents.
+            It will be able to do what you can do in HallDesk, as {session.user.email}. Everything it changes is marked as an agent in the audit log. You can disconnect it any time from AI agents; it stops working within ten minutes.
           </PageTitle>
           <Panel>
             <ul className="mb-6 grid gap-2 text-sm">

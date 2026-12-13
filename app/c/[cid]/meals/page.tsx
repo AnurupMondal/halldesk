@@ -18,7 +18,7 @@ export default async function Meals({ params }: PageProps<'/c/[cid]/meals'>) {
     past: await myMeals(db, cid, addDays(t, -2), 2),
     rules: await getRules(db, cid),
     // Row-level security returns only this student's own extras.
-    extras: await listExtras(db, { month: `${t.slice(0, 7)}-01` }),
+    extras: await listExtras(db, cid, { month: `${t.slice(0, 7)}-01` }),
   }))
   const qr = code ? await QRCode.toString(code, { type: 'svg', margin: 1, color: { dark: '#0b0b12', light: '#ffffff' } }) : null
   const now = Date.now()

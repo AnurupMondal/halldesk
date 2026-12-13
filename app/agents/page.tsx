@@ -6,10 +6,17 @@ import { Empty, Fact, PageTitle, Panel } from '@/components/shell'
 import { TopBar } from '@/components/top-bar'
 import { auth, mcpResource } from '@/lib/auth'
 import { requireUser } from '@/lib/session'
+import { asSystem } from '@/lib/db'
 
-async function disconnect(id: string) {
+async function disconnect(id: string, clientId: string) {
   'use server'
+  const user = await requireUser()
   await auth.api.deleteOAuthConsent({ body: { id }, headers: await headers() })
+  // Deleting the consent leaves the agent's refresh token working, so it could keep getting new
+  // access tokens. Revoke its tokens too; an access token already issued lapses within ten minutes.
+  await asSystem((c) => c.query(`
+    with r as (delete from "oauthRefreshToken" where "clientId" = $1 and "userId" = $2)
+    delete from "oauthAccessToken" where "clientId" = $1 and "userId" = $2`, [clientId, user.id]))
   revalidatePath('/agents')
 }
 
@@ -44,7 +51,7 @@ export default async function Agents() {
                   <div className="font-medium">{clients[i]?.client_name ?? c.clientId}</div>
                   <div className="mono-label">Allowed {new Date(c.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</div>
                 </div>
-                <form action={disconnect.bind(null, c.id)}><GlassButton type="submit" size="sm">Disconnect</GlassButton></form>
+                <form action={disconnect.bind(null, c.id, c.clientId)}><GlassButton type="submit" size="sm">Disconnect</GlassButton></form>
               </div>
             )) : <Empty>No agents connected yet.</Empty>}
             <div className="mt-4"><Fact label="What agents cannot do">Change settings or roles</Fact></div>
