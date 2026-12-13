@@ -80,9 +80,9 @@ const ids = await withUser(user.id, 'web', async (db) => {
   await meals.recordLateEntry(db, students[4].id, new Date(Date.now() - 9 * 3600e3), 'Train was late')
   await meals.takeRoll(db, kaveri, today, [students[6].id])
   // The store, a furnished room, and emergency details on one record.
-  for (const [name, unit, low, inQty, outQty] of [['Basmati rice', 'kg', 40, 150, 95], ['Toor dal', 'kg', 15, 40, 28], ['Sunflower oil', 'litre', 10, 30, 12], ['Milk', 'litre', 20, 60, 45]] as const) {
+  for (const [name, unit, low, inQty, outQty, price] of [['Basmati rice', 'kg', 40, 150, 95, 110], ['Toor dal', 'kg', 15, 40, 28, 140], ['Sunflower oil', 'litre', 10, 30, 12, 160], ['Milk', 'litre', 20, 60, 45, 56]] as const) {
     const item = await stock.addStockItem(db, mess, name, unit, low)
-    await stock.moveStock(db, item, inQty, 'Bill from Sharma Traders', meals.addDays(today, -6))
+    await stock.moveStock(db, item, inQty, 'Bill from Sharma Traders', meals.addDays(today, -6), inQty * price)
     await stock.moveStock(db, item, -outQty, '', meals.addDays(today, -1))
   }
   const k101 = (await hall.listRooms(db, college)).find((r) => r.hall_id === kaveri && r.number === '101')!

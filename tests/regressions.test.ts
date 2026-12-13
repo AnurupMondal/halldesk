@@ -352,3 +352,17 @@ it('does not count a same-hall move as a move in and out, and erasing redacts em
   await as(admin, (db) => hall.eraseStudent(db, id))
   expect((await pool.query(`select count(*)::int n from audit_log where details::text like '%Uncle Mohan%' or details::text like '%AB-%'`)).rows[0].n).toBe(0)
 })
+
+it('works out the cost a plate from priced receipts and the headcount', async () => {
+  const st = await import('@/lib/stock')
+  const money = await import('@/lib/money')
+  const mess = await as(admin, (db) => money.saveMess(db, college, { name: 'Cost Mess', monthly_rate: 3000 }))
+  const dal = await as(admin, (db) => st.addStockItem(db, mess, 'Dal', 'kg', null))
+  const t = (await pool.query(`select app.today()::text d`)).rows[0].d as string
+  await as(admin, (db) => st.moveStock(db, dal, 10, '', t, 1200))
+  await as(admin, (db) => st.moveStock(db, dal, 5, '', t))
+  await expect(as(admin, (db) => st.moveStock(db, dal, -1, '', t, 10))).rejects.toThrow(/Only a receipt/)
+  await expect(as(admin, (db) => st.moveStock(db, dal, 0.001, '', t))).rejects.toThrow(/at least 0.01/)
+  const c = await as(admin, (db) => st.monthCost(db, mess, `${t.slice(0, 7)}-01`, t))
+  expect([c.spent, c.unpriced, c.plates, c.perPlate]).toEqual([1200, 1, 0, null])  // no hall eats here, so no plates
+})

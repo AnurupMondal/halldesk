@@ -42,7 +42,7 @@ screen, bill and agent tool.
 | --- | --- |
 | Admission and allotment | Online applications by a shareable link (applicant signs in, office admits or declines; admitting links their account); Admit students, allot rooms (capacity enforced), allotment letters, room history, occupancy, room change requests, vacating several rooms at once, no-dues certificates, printable hall ID cards with the mess QR, students download their own data, admin erases a former student's personal details, student CSV export, rooms taken out of service for repairs (not allotted, not counted vacant), printable morning report per hall (roll call, late back, guests, visitors, open complaints, meals) |
 | Charges and payments | Rent, amenity and mess charges, monthly bill run, payments at the office, numbered receipts, oldest dues cleared first |
-| Mess | Store register (receipts and issues, balance, 7-day use, days left, low-stock warning); full-screen entrance display (today's menu, meal on now, expected and served, refreshes itself); Plates by diet (veg, non-veg, Jain, vegan) for the cook; Weekly menu, meal skipping until a cutoff, QR scan at the counter, 7-day headcount, ratings, extras and guest meals, monthly mess bill (fixed monthly rate with leave rebate, or per meal) |
+| Mess | Store register (receipts with bill amounts and issues, balance, 7-day use, days left, low-stock warning, grocery spend and cost a plate this month); full-screen entrance display (today's menu, meal on now, expected and served, refreshes itself); Plates by diet (veg, non-veg, Jain, vegan) for the cook; Weekly menu, meal skipping until a cutoff, QR scan at the counter, 7-day headcount, ratings, extras and guest meals, monthly mess bill (fixed monthly rate with leave rebate, or per meal) |
 | Leave and gate pass | Leave with optional parent approval by link, warden approval, out and back in at the office, automatic meal skips and rebate, night roll call with absentees flagged, late-entry register (student told, three in 30 days marked), a 30-day read-only page for parents (room, dues, leave, nights absent, late entries) |
 | Complaints | Repairs, mess, staff behaviour and other, with photo; printable Action Taken Reports. Staff complaints are seen only by wardens |
 | Staff and payroll | Daily-wage staff, leave days, monthly payroll prepared by one person and approved by another, salary cheques |
@@ -87,6 +87,7 @@ elections.
   an online applicant's college ID before admitting (the Students page says so).
 - Fines and damage charges: deliberately left out of the ledger for now; the room's condition on
   leaving and its item list are recorded, so the office can charge through a normal bill line.
-- Tenders and cost-per-plate comparison between colleges.
+- Tenders, and comparing cost a plate between colleges (each mess sees its own cost a plate from
+  priced store receipts and the headcount).
 - Photos and bills are stored in Postgres (up to 2 MB each). Move them to object storage before
   heavy use.

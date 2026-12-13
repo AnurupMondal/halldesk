@@ -201,7 +201,9 @@ export async function moveStockAction(cid: string, _: FormState, d: FormData): P
     const qty = Number(text(d, 'qty'))
     if (!(qty > 0)) return { error: 'Give a quantity above 0' }
     const out = text(d, 'kind') === 'issue'
-    await asMe((db) => stock.moveStock(db, text(d, 'item'), out ? -qty : qty, text(d, 'note'), text(d, 'on') || today()))
+    const amount = text(d, 'amount') ? Number(text(d, 'amount').replace(/[₹,\s]/g, '')) : null
+    if (amount != null && (out || !(amount >= 0))) return { error: out ? 'Only a receipt has a bill amount' : 'The bill amount is in rupees, 0 or more' }
+    await asMe((db) => stock.moveStock(db, text(d, 'item'), out ? -qty : qty, text(d, 'note'), text(d, 'on') || today(), amount))
     return { ok: out ? 'Issue recorded.' : 'Receipt recorded.' }
   })
 }

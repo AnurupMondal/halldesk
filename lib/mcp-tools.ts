@@ -85,12 +85,12 @@ export function buildServer(userId: string, catalog?: { name: string; descriptio
   tool('decide_room_request', 'Approve or decline a pending room change request (wardens). A reason is needed to decline. Approving does not move anyone: allot_room does.',
     z.object({ college_id: college, request_id: id('Room change request'), approve: z.boolean(), note: z.string().max(500).optional() }),
     async ({ request_id, approve, note }, db) => { await hall.decideRoomRequest(db, request_id, approve, note ?? ''); return { ok: true } })
-  tool('mess_store', "A mess's store: each item's balance, what was issued in the last 7 days, and which items are running low; plus the latest entries.",
+  tool('mess_store', "A mess's store: each item's balance, what was issued in the last 7 days, and which items are running low; the latest entries; and this month's grocery spend, plates and cost a plate.",
     z.object({ college_id: college, mess_id: id('Mess') }),
-    async ({ college_id, mess_id }, db) => { await needs(db, college_id, 'mess'); const st = await import('./stock'); return { items: await st.listStock(db, mess_id), recent: await st.recentMoves(db, mess_id, 20) } })
+    async ({ college_id, mess_id }, db) => { await needs(db, college_id, 'mess'); const st = await import('./stock'); const t = (await import('./money')).today(); return { items: await st.listStock(db, mess_id), recent: await st.recentMoves(db, mess_id, 20), this_month: await st.monthCost(db, mess_id, `${t.slice(0, 7)}-01`, t) } })
   tool('record_stock', 'As the mess manager, record groceries received (positive quantity) or issued to the kitchen (negative), optionally for a date in the last month. An issue may not take the balance below zero.',
-    z.object({ college_id: college, item_id: id('Stock item'), quantity: z.number().refine((n) => n !== 0, 'Not zero'), note: z.string().max(200).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }),
-    async ({ college_id, item_id, quantity, note, date }, db) => { await needs(db, college_id, 'mess'); const st = await import('./stock'); return { entry_id: await st.moveStock(db, item_id, quantity, note ?? '', date ?? (await import('./money')).today()) } })
+    z.object({ college_id: college, item_id: id('Stock item'), quantity: z.number().refine((n) => n !== 0, 'Not zero'), note: z.string().max(200).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), bill_amount: z.number().min(0).optional().describe('Rupees paid, for a receipt') }),
+    async ({ college_id, item_id, quantity, note, date, bill_amount }, db) => { await needs(db, college_id, 'mess'); const st = await import('./stock'); return { entry_id: await st.moveStock(db, item_id, quantity, note ?? '', date ?? (await import('./money')).today(), bill_amount ?? null) } })
   tool('list_applications', 'Online applications for a hall seat (the admin, hall clerks and the controlling warden). Pending only unless all=true.',
     z.object({ college_id: college, all: z.boolean().optional() }),
     async ({ college_id, all }, db) => (await import('./applications')).listApplications(db, college_id, { pending: !all }))
