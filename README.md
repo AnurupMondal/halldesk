@@ -71,7 +71,7 @@ agent can do what its owner can do and nothing more; the **AI agents** page list
 agents. Voting and sharing a scorecard are kept to the web app, because they need the person
 themselves.
 
-Tools (81, listed on the **AI agents** page): colleges, halls, rooms and rooms out of service, hall upkeep, room inspections, facility slots and booking,
+Tools (82, listed on the **AI agents** page): colleges, halls, rooms and rooms out of service, hall upkeep, room inspections, parcels, facility slots and booking,
 students, admission and online applications, allotment, occupancy, needs attention, audit log, dues,
 bills, payments and receipts, messes and mess bills, collections and payouts, menu, meals and skips,
 headcount, the mess store, leave, roll call and late entries, complaints, worker assignment and
