@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import type { FormState } from '@/components/form'
-import { asMe } from '@/lib/college'
+import { asMe, loadCollege } from '@/lib/college'
 import * as hall from '@/lib/hall'
 import * as meals from '@/lib/meals'
 import { monthName, today } from '@/lib/money'
@@ -157,6 +157,7 @@ export async function takeRollAction(cid: string, hallId: string, date: string, 
 
 export async function dietAction(cid: string, _: FormState, d: FormData) {
   return attempt(cid, async () => {
+    if (!(await loadCollege(cid)).on('mess')) return { error: 'The mess module is switched off for this college' }
     const diet = String(d.get('diet') ?? '')
     if (diet && !(diet in meals.DIETS) || diet === 'not_set') return { error: 'Choose one of the options' }
     await asMe((db) => meals.setMyDiet(db, cid, diet))

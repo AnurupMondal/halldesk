@@ -99,7 +99,7 @@ it('erases a former student’s personal details, including from the audit log',
   const bina = (await pool.query(`select id from students where name = 'Bina'`)).rows[0].id
   await expect(as(admin, (db) => hall.eraseStudent(db, bina))).rejects.toThrow(/Vacate their room first/)
   await pool.query(`update allotments set end_date = current_date where student_id = $1 and end_date is null`, [bina])
-  await expect(as(admin, (db) => hall.eraseStudent(db, bina))).rejects.toThrow(/still owe money/)
+  await expect(as(admin, (db) => hall.eraseStudent(db, bina))).rejects.toThrow(/not billed yet/)
 
   const { id } = await as(admin, (db) => hall.admitStudent(db, college, { name: 'Chitra', email: 'chitra.private@example.test', contact_number: '98765 12345', parent_email: 'chitra.parent@example.test' }))
   await as(admin, (db) => hall.updateStudent(db, college, id, { name: 'Chitra', contact_number: '98765 99999', permanent_address: 'Secret Street', parent_email: 'chitra.parent@example.test', admission_note_ref: 'C-9' }))

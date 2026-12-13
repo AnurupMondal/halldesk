@@ -248,5 +248,16 @@ describe('guest rooms', () => {
     await expect(as(kid, (db) => life.cancelGuestBooking(db, a))).rejects.toThrow(/refund/)
     const { listUpdates } = await import('@/lib/updates')
     expect((await as(other, (db) => listUpdates(db, college))).map((u) => u.title)).toContain('Guest room not available')
+
+    // Once the stay has started, only the office may cancel an unpaid booking (the fee is not in the ledger).
+    const c = await as(kid, (db) => life.requestGuestRoom(db, { room, guest: 'Mrs Kumar', relation: 'Mother', phone: '', from: day(10), to: day(12) }))
+    await as(clerk, (db) => life.decideGuestBooking(db, c, true, ''))
+    await pool.query(`update guest_bookings set from_date = $2, to_date = $3 where id = $1`, [c, day(-1), day(1)])
+    await expect(as(kid, (db) => life.cancelGuestBooking(db, c))).rejects.toThrow(/stay has started/)
+    await as(clerk, (db) => life.cancelGuestBooking(db, c))
+    // A withdrawn request cannot be confirmed afterwards.
+    const d = await as(kid, (db) => life.requestGuestRoom(db, { room, guest: 'Mr Kumar', relation: 'Father', phone: '', from: day(20), to: day(21) }))
+    await as(kid, (db) => life.cancelGuestBooking(db, d))
+    await expect(as(clerk, (db) => life.decideGuestBooking(db, d, true, ''))).rejects.toThrow(/withdrawn/)
   })
 })

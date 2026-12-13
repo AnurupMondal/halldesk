@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/components/form'
-import { asMe } from '@/lib/college'
+import { asMe, loadCollege } from '@/lib/college'
 import * as hall from '@/lib/hall'
 import * as life from '@/lib/life'
 
@@ -77,6 +77,11 @@ export const voteAction = async (cid: string, candidateId: string) => attempt(ci
 
 // Guest rooms ---------------------------------------------------------------------------------
 
+// The database guards new rows; decisions on existing ones are checked here, as the agent tools do.
+async function hallLifeOn(cid: string) {
+  if (!(await loadCollege(cid)).on('hall_life')) throw Object.assign(new Error('The hall life module is switched off for this college'), { code: '42501' })
+}
+
 export async function addGuestRoomAction(cid: string, _: FormState, d: FormData) {
   return attempt(cid, async () => {
     const rate = Number(text(d, 'rate'))
@@ -99,6 +104,7 @@ export async function requestGuestRoomAction(cid: string, _: FormState, d: FormD
 
 export async function decideGuestAction(cid: string, id: string, confirm: boolean, _: FormState, d: FormData) {
   return attempt(cid, async () => {
+    await hallLifeOn(cid)
     await asMe((db) => life.decideGuestBooking(db, id, confirm, text(d, 'note')))
     return { ok: confirm ? 'Confirmed.' : 'Declined.' }
   })
@@ -106,6 +112,7 @@ export async function decideGuestAction(cid: string, id: string, confirm: boolea
 
 export async function cancelGuestAction(cid: string, id: string) {
   return attempt(cid, async () => {
+    await hallLifeOn(cid)
     await asMe((db) => life.cancelGuestBooking(db, id))
     return { ok: 'Cancelled.' }
   })
@@ -113,6 +120,7 @@ export async function cancelGuestAction(cid: string, id: string) {
 
 export async function guestPaidAction(cid: string, id: string, _: FormState, d: FormData) {
   return attempt(cid, async () => {
+    await hallLifeOn(cid)
     await asMe((db) => life.markGuestPaid(db, id, text(d, 'ref')))
     return { ok: 'Marked paid.' }
   })

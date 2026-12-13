@@ -335,7 +335,7 @@ export async function exportStudents(db: Db, collegeId: string) {
            h.name as hall, r.number as room, s.user_id is not null as has_account, to_char(s.admitted_on, 'YYYY-MM-DD') as admitted_on
     from students s left join allotments a on a.student_id = s.id and a.end_date is null
     left join rooms r on r.id = a.room_id left join halls h on h.id = a.hall_id
-    where s.college_id = $1 order by h.name nulls last, length(r.number), r.number, s.name`, [collegeId])
+    where s.college_id = $1 and s.erased_at is null order by h.name nulls last, length(r.number), r.number, s.name`, [collegeId])
   return rows as { name: string; email: string | null; contact_number: string | null; permanent_address: string | null; parent_email: string | null;
     admission_note_ref: string | null; hall: string | null; room: string | null; has_account: boolean; admitted_on: string }[]
 }
