@@ -21,13 +21,16 @@ export function ModuleSwitches({ initial }: { initial: string[] }) {
         const core = 'core' in m && m.core
         const needs = m.requires.length ? `Needs ${m.requires.map((r) => MODULES.find((x) => x.key === r)!.name).join(' and ')}.` : ''
         return (
-          <li key={m.key} className="flex items-center justify-between gap-6 border-t border-[var(--rule)] py-4">
-            <div>
-              <div className="font-medium">{m.name}{!m.ready && <span className="mono-label ml-2">arrives in a later update</span>}</div>
-              <p className="text-sm text-[var(--muted-ink)]">{m.description} {needs}</p>
-            </div>
+          <li key={m.key} className="border-t border-[var(--rule)] py-4">
+            {/* The label names the switch for screen readers (the kit's Switch takes no aria-label) and makes the row clickable. */}
+            <label className={`flex items-center justify-between gap-6 ${core ? '' : 'cursor-pointer'}`}>
+              <span>
+                <span className="block font-medium">{m.name}{!m.ready && <span className="mono-label ml-2">arrives in a later update</span>}</span>
+                <span className="block text-sm text-[var(--muted-ink)]">{m.description} {needs}</span>
+              </span>
+              <Switch label="" checked={on.has(m.key)} disabled={core} color="#3d3df5" onChange={(v) => toggle(m.key, v)} />
+            </label>
             {on.has(m.key) && <input type="hidden" name={`m_${m.key}`} value="on" />}
-            <Switch label="" checked={on.has(m.key)} disabled={core} color="#3d3df5" onChange={(v) => toggle(m.key, v)} aria-label={m.name} />
           </li>
         )
       })}
