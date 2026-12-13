@@ -364,3 +364,37 @@ export async function exportMyData(db: Db, collegeId: string) {
 
 /** Take a room out of service with a reason, or put it back with reason null. */
 export const setRoomService = (db: Db, roomId: string, reason: string | null) => callH(db.query(`select app.set_room_service($1, $2)`, [roomId, reason]))
+
+// Rooms: one room's page ------------------------------------------------
+
+/** A room with who lives there now, who lived there before (and the condition they left it in), and its items. */
+export async function getRoom(db: Db, collegeId: string, roomId: string) {
+  const { rows } = await db.query(`
+    select r.id, r.number, r.type, r.hall_id, h.name as hall, r.out_reason, r.out_since,
+           (case r.type when 'twin' then 2 else 1 end) as capacity
+    from rooms r join halls h on h.id = r.hall_id where r.college_id = $1 and r.id = $2`, [collegeId, roomId])
+  if (!rows[0]) return undefined
+  const { rows: stays } = await db.query(`
+    select a.id, a.student_id, s.name, a.start_date, a.end_date, a.out_note
+    from allotments a join students s on s.id = a.student_id where a.room_id = $1
+    order by a.end_date is null desc, a.end_date desc, a.start_date desc limit 50`, [roomId])
+  return {
+    ...(rows[0] as { id: string; number: string; type: string; hall_id: string; hall: string; out_reason: string | null; out_since: Date | null; capacity: number }),
+    stays: stays as { id: string; student_id: string; name: string; start_date: Date; end_date: Date | null; out_note: string | null }[],
+    items: await listRoomItems(db, roomId),
+  }
+}
+
+export async function listRoomItems(db: Db, roomId: string) {
+  const { rows } = await db.query(`select id, item, qty, note from room_items where room_id = $1 order by created_at`, [roomId])
+  return rows as { id: string; item: string; qty: number; note: string | null }[]
+}
+
+export async function addRoomItem(db: Db, roomId: string, item: string, qty: number, note: string) {
+  const { rows } = await callH(db.query(`select app.add_room_item($1, $2, $3, $4) as id`, [roomId, item, qty, note]))
+  return rows[0].id as string
+}
+
+export async function removeRoomItem(db: Db, id: string) {
+  await callH(db.query(`select app.remove_room_item($1)`, [id]))
+}

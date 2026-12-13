@@ -276,6 +276,22 @@ export async function roomBackAction(cid: string, roomId: string) {
   })
 }
 
+export async function addRoomItemAction(cid: string, roomId: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const qty = Number(text(d, 'qty') || 1)
+    if (!Number.isInteger(qty) || qty < 1 || qty > 50) return { error: 'Quantity is a whole number from 1 to 50' }
+    await asMe((db) => hall.addRoomItem(db, roomId, text(d, 'item'), qty, text(d, 'note')))
+    return { ok: 'Added.' }
+  })
+}
+
+export async function removeRoomItemAction(cid: string, id: string) {
+  return attempt(cid, async () => {
+    await asMe((db) => hall.removeRoomItem(db, id))
+    return { ok: 'Removed.' }
+  })
+}
+
 export async function setApplicationsAction(cid: string, open: boolean) {
   return attempt(cid, async () => {
     await asMe((db) => setApplications(db, cid, open))

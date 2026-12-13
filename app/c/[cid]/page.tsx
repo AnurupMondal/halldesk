@@ -42,13 +42,15 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
   }
 
   if (!isStaff) {
-    const { me, dues, payments, notices, complaints, request } = await asMe(async (db) => {
+    const { me, dues, payments, notices, complaints, request, items } = await asMe(async (db) => {
       const [listed] = await listStudents(db, cid)
       const full = listed && await getStudent(db, cid, listed.id)
       const me = listed && { ...listed, address: full?.permanent_address ?? '', parent_email: full?.parent_email ?? null, parentLink: await parentLink(db, listed.id) }
       const money = me && on('charges') ? { dues: await studentDues(db, me.id), payments: await listPayments(db, me.id) } : { dues: null, payments: [] }
+      // RLS shows a student only the items of the room they live in now.
+      const items = me ? (await db.query(`select i.item, i.qty, i.note from room_items i join allotments a on a.room_id = i.room_id and a.end_date is null where a.student_id = $1 order by i.created_at`, [me.id])).rows as { item: string; qty: number; note: string | null }[] : []
       return {
-        me, ...money,
+        me, ...money, items,
         // Notices waiting for this student's confirmation come first, then the latest few.
         notices: on('hall_life') ? (await listNotices(db, cid)).map((n) => ({ ...n, confirm: n.needs_ack && !n.acked })).sort((a, b) => Number(b.confirm) - Number(a.confirm)).filter((n, i) => n.confirm || i < 4) : [],
         complaints: on('complaints') ? await listComplaints(db, cid, { status: 'active' }) : [],
@@ -67,6 +69,9 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
               <>
                 <Fact label="Hall">{me.hall}</Fact>
                 <Fact label="Room">{me.room}</Fact>
+                {items.length > 0 && (
+                  <Fact label="Handed over with">{items.map((i) => `${i.qty > 1 ? `${i.qty} × ` : ''}${i.item}${i.note ? ` (${i.note})` : ''}`).join(', ')}</Fact>
+                )}
                 <div className="mt-4 flex flex-wrap gap-3">
                   <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${me.id}/letter`}>Allotment letter</Link></GlassButton>
                   <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${me.id}/card`}>ID card</Link></GlassButton>

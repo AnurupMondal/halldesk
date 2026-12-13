@@ -262,3 +262,17 @@ it('counts a month’s leave nights and moves per hall, clipping leave at the mo
   const before = (await as(admin, (db) => monthActivity(db, college, '2025-03-01', [h])))[0]
   expect([before.moved_in, before.nights_away, before.leave_approved]).toEqual([1, 3, 1])
 })
+
+it('keeps room items to the hall office and the students living in the room', async () => {
+  const h = (await pool.query(`select id from halls where college_id = $1 and name = 'Other'`, [college])).rows[0].id
+  await as(admin, (db) => hall.addRooms(db, college, h, '891', 'single'))
+  const room = (await pool.query(`select id from rooms where hall_id = $1 and number = '891'`, [h])).rows[0].id
+  const item = await as(admin, (db) => hall.addRoomItem(db, room, ' Study table ', 1, 'Top scratched'))
+  await expect(as(admin, (db) => hall.addRoomItem(db, room, 'Chair', 99, ''))).rejects.toThrow()
+  const room2 = await as(admin, (db) => hall.getRoom(db, college, room))
+  expect(room2!.items.map((i) => i.item)).toEqual(['Study table'])
+  // A user with no role in the college sees nothing and cannot remove it.
+  await pool.query(`insert into "user" (id, name, email) values ('r-stranger', 'Stranger', 'stranger@example.test') on conflict do nothing`)
+  expect(await as({ id: 'r-stranger' } as never, (db) => hall.listRoomItems(db, room))).toEqual([])
+  await expect(as({ id: 'r-stranger' } as never, (db) => hall.removeRoomItem(db, item))).rejects.toThrow(/warden or clerk/)
+})

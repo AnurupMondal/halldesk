@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionForm, SelectField, TextField } from '@/components/form'
 import { Empty, PageTitle, Panel, Stat } from '@/components/shell'
@@ -43,7 +44,7 @@ export default async function Occupancy({ params }: PageProps<'/c/[cid]/occupanc
               {rooms.filter((r) => r.hall_id === h.id).map((r) => (
                 <li key={r.id} title={`${r.number}: ${r.taken} of ${r.capacity}${r.out_reason ? ` · out of service: ${r.out_reason}` : ''}`}
                   className={`rounded-lg border px-2 py-1 font-mono text-xs tabular-nums ${r.out_reason ? 'border-dashed border-amber-600 bg-amber-50 text-amber-800' : r.taken >= r.capacity ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : r.taken ? 'border-[var(--accent-ink)] bg-indigo-50 text-[var(--accent-ink)]' : 'border-[var(--rule)] bg-white text-[var(--muted-ink)]'}`}>
-                  {r.number} <span className="opacity-70">{r.taken}/{r.capacity}</span>{r.out_reason && <span className="sr-only"> out of service</span>}
+                  <Link href={`/c/${cid}/rooms/${r.id}`}>{r.number} <span className="opacity-70">{r.taken}/{r.capacity}</span>{r.out_reason && <span className="sr-only"> out of service</span>}</Link>
                 </li>
               ))}
             </ul>
