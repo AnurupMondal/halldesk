@@ -146,3 +146,15 @@ it('lets a student download their own data, without secrets or other students', 
   expect(data.ledger.every((l: any) => l.student_id === data.student.id)).toBe(true)
   expect(await as(cook, (db) => hall.exportMyData(db, college))).toBeNull()
 })
+
+it('an admin cannot put a guest room in another college’s hall', async () => {
+  const life = await import('@/lib/life')
+  const other = (await pool.query(`select id from halls where college_id <> $1 limit 1`, [college])).rows[0]
+  if (!other) {
+    const c2 = (await pool.query(`insert into colleges (name, modules) values ('Elsewhere', '{hall_life}') returning id`)).rows[0].id
+    await pool.query(`insert into halls (college_id, name) values ($1, 'Far Hall')`, [c2])
+  }
+  const far = (await pool.query(`select id from halls where college_id <> $1 limit 1`, [college])).rows[0].id
+  await expect(as(admin, (db) => life.addGuestRoom(db, college, far, 'G9', 500))).rejects.toThrow()
+  expect((await pool.query(`select count(*)::int n from guest_rooms where hall_id = $1`, [far])).rows[0].n).toBe(0)
+})
