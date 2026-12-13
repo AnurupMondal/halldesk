@@ -314,6 +314,15 @@ export async function removeRoomItemAction(cid: string, id: string) {
   })
 }
 
+export async function inspectRoomAction(cid: string, roomId: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const score = Number(text(d, 'score'))
+    if (!Number.isInteger(score) || score < 1 || score > 5) return { error: 'Choose a score from 1 to 5' }
+    await asMe((db) => hall.inspectRoom(db, roomId, score, text(d, 'note')))
+    return { ok: 'Inspection recorded.' }
+  })
+}
+
 export async function addUpkeepAction(cid: string, _: FormState, d: FormData) {
   return attempt(cid, async () => {
     const every = Number(text(d, 'every_days'))

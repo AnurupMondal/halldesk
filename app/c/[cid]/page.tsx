@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
 import { Empty, Fact, PageTitle, Panel, Stat } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
-import { getStudent, listRoomRequests, listStudents, occupancy, ROLE_NAMES } from '@/lib/hall'
+import { getStudent, listRoomRequests, listStudents, occupancy, ROLE_NAMES, SCORES } from '@/lib/hall'
 import { ActionForm, TextArea, TextField } from '@/components/form'
 import { requestRoomAction, updateMyContactAction, withdrawRoomAction } from './actions'
 import { MODULES } from '@/lib/modules'
@@ -42,15 +42,16 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
   }
 
   if (!isStaff) {
-    const { me, dues, payments, notices, complaints, request, items } = await asMe(async (db) => {
+    const { me, dues, payments, notices, complaints, request, items, inspected } = await asMe(async (db) => {
       const [listed] = await listStudents(db, cid)
       const full = listed && await getStudent(db, cid, listed.id)
       const me = listed && { ...listed, address: full?.permanent_address ?? '', parent_email: full?.parent_email ?? null, parentLink: await parentLink(db, listed.id) }
       const money = me && on('charges') ? { dues: await studentDues(db, me.id), payments: await listPayments(db, me.id) } : { dues: null, payments: [] }
       // RLS shows a student only the items of the room they live in now.
+      const inspected = me ? (await db.query(`select i.on_date::text, i.score, i.note from room_inspections i join allotments a on a.room_id = i.room_id and a.end_date is null where a.student_id = $1 order by i.on_date desc, i.created_at desc limit 1`, [me.id])).rows[0] as { on_date: string; score: number; note: string | null } | undefined : undefined
       const items = me ? (await db.query(`select i.item, i.qty, i.note from room_items i join allotments a on a.room_id = i.room_id and a.end_date is null where a.student_id = $1 order by i.created_at`, [me.id])).rows as { item: string; qty: number; note: string | null }[] : []
       return {
-        me, ...money, items,
+        me, ...money, items, inspected,
         // Notices waiting for this student's confirmation come first, then the latest few.
         notices: on('hall_life') ? (await listNotices(db, cid)).map((n) => ({ ...n, confirm: n.needs_ack && !n.acked })).sort((a, b) => Number(b.confirm) - Number(a.confirm)).filter((n, i) => n.confirm || i < 4) : [],
         complaints: on('complaints') ? await listComplaints(db, cid, { status: 'active' }) : [],
@@ -71,6 +72,9 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
                 <Fact label="Room">{me.room}</Fact>
                 {items.length > 0 && (
                   <Fact label="Handed over with">{items.map((i) => `${i.qty > 1 ? `${i.qty} × ` : ''}${i.item}${i.note ? ` (${i.note})` : ''}`).join(', ')}</Fact>
+                )}
+                {inspected && (
+                  <Fact label="Last inspection">{new Date(`${inspected.on_date}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}: {inspected.score}/5, {SCORES[inspected.score]}{inspected.note ? ` · ${inspected.note}` : ''}</Fact>
                 )}
                 <div className="mt-4 flex flex-wrap gap-3">
                   <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${me.id}/letter`}>Allotment letter</Link></GlassButton>

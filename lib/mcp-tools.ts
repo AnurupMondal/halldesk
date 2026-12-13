@@ -98,6 +98,9 @@ export function buildServer(userId: string, catalog?: { name: string; descriptio
   tool('book_facility', 'As a resident, book a slot of a facility in your hall: the day (YYYY-MM-DD) and the slot start (HH:MM). One slot a day for each facility.',
     z.object({ college_id: college, facility_id: id('Facility'), on_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), starts: z.string().regex(/^\d{2}:\d{2}$/) }),
     async ({ college_id, facility_id, on_date, starts }, db) => { await needs(db, college_id, 'hall_life'); return { booking_id: await (await import('./facilities')).bookFacility(db, facility_id, on_date, starts) } })
+  tool('inspect_room', 'As the hall warden, clerk or admin, record a room inspection on your rounds: a score from 1 (poor) to 5 (spotless) and an optional note. The room\'s residents see it.',
+    z.object({ college_id: college, room_id: id('Room'), score: z.number().int().min(1).max(5), note: z.string().max(300).optional() }),
+    async ({ room_id, score, note }, db) => { await (await import('./hall')).inspectRoom(db, room_id, score, note ?? ''); return { ok: true } })
   tool('list_upkeep', 'Preventive upkeep jobs in the halls you run (water tanks, coolers, fire checks), most overdue first, with when each was last done and is next due.',
     z.object({ college_id: college }),
     async ({ college_id }, db) => (await import('./upkeep')).listUpkeep(db, college_id))

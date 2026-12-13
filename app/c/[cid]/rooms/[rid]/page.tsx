@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ActionForm, TextField } from '@/components/form'
+import { ActionForm, SelectField, TextField } from '@/components/form'
 import { Empty, Fact, PageTitle, Panel } from '@/components/shell'
 import { asMe, isUuid, loadCollege } from '@/lib/college'
-import { getRoom } from '@/lib/hall'
-import { addRoomItemAction, removeRoomItemAction } from '../../actions'
+import { getRoom, listInspections, SCORES } from '@/lib/hall'
+import { addRoomItemAction, inspectRoomAction, removeRoomItemAction } from '../../actions'
 
 const day = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 
@@ -14,7 +14,7 @@ export default async function RoomPage({ params }: PageProps<'/c/[cid]/rooms/[ri
   if (!isUuid(rid)) notFound()
   const { isStaff, has, hallIds } = await loadCollege(cid)
   if (!isStaff) notFound()
-  const room = await asMe((db) => getRoom(db, cid, rid))
+  const [room, inspections] = await asMe((db) => Promise.all([getRoom(db, cid, rid), listInspections(db, rid)]))
   if (!room) notFound()
   const canEdit = has('admin') || (hallIds.includes(room.hall_id) && has('hall_warden', 'hall_clerk'))
   const now = room.stays.filter((s) => !s.end_date)
@@ -40,6 +40,20 @@ export default async function RoomPage({ params }: PageProps<'/c/[cid]/rooms/[ri
                 {s.out_note && <span className="block text-sm text-[var(--muted-ink)]">On leaving: {s.out_note}</span>}
               </Fact>
             )) : <Empty>No one has left this room yet.</Empty>}
+          </Panel>
+          <Panel title="Inspections">
+            {inspections.length ? inspections.map((i) => (
+              <Fact key={i.id} label={day(new Date(`${i.on_date}T00:00:00+05:30`))}>
+                {i.score}/5 · {SCORES[i.score]}{i.by ? ` · ${i.by}` : ''}
+                {i.note && <span className="block text-sm text-[var(--muted-ink)]">{i.note}</span>}
+              </Fact>
+            )) : <Empty>Not inspected yet.</Empty>}
+            {canEdit && (
+              <ActionForm action={inspectRoomAction.bind(null, cid, room.id)} submit="Record inspection" className="mt-4 grid gap-3 border-t border-[var(--rule)] pt-4">
+                <SelectField label="How the room is kept" name="score" options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: `${n} · ${SCORES[n]}` }))} placeholder="Choose a score" />
+                <TextField label="Note (optional)" name="note" maxLength={300} placeholder="e.g. Clothes on the floor; heater found and removed" />
+              </ActionForm>
+            )}
           </Panel>
         </div>
         <Panel title="In this room">

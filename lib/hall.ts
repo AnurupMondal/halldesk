@@ -402,3 +402,15 @@ export async function addRoomItem(db: Db, roomId: string, item: string, qty: num
 export async function removeRoomItem(db: Db, id: string) {
   await callH(db.query(`select app.remove_room_item($1)`, [id]))
 }
+
+export const SCORES = ['', 'Poor', 'Needs work', 'Fair', 'Good', 'Spotless']
+export type Inspection = { id: string; on_date: string; score: number; note: string | null; by: string | null }
+/** A room's inspections, newest first; RLS limits them to hall staff and the room's residents. */
+export async function listInspections(db: Db, roomId: string, limit = 12) {
+  const { rows } = await db.query(`select i.id, i.on_date::text, i.score, i.note, app.person_name(i.college_id, i.inspected_by) as by
+    from room_inspections i where i.room_id = $1 order by i.on_date desc, i.created_at desc limit $2`, [roomId, limit])
+  return rows as Inspection[]
+}
+export async function inspectRoom(db: Db, roomId: string, score: number, note: string) {
+  await callH(db.query(`select app.inspect_room($1, $2, $3)`, [roomId, score, note]))
+}

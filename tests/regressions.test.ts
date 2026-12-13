@@ -435,3 +435,12 @@ it('books hall facilities by the slot: residents only, one a day, slots aligned,
   await as(admin, (db) => fa.closeFacility(db, court))
   expect(await as(kid, (db) => fa.upcomingBookings(db, college))).toEqual([])
 })
+
+it('records room inspections: hall staff write, the room’s residents read, others do not', async () => {
+  const rm = (await pool.query(`select room_id, hall_id from allotments where student_id = $1 and end_date is null`, [anil])).rows[0]
+  await as(admin, (db) => hall.inspectRoom(db, rm.room_id, 4, 'Tidy'))
+  await expect(as(kid, (db) => hall.inspectRoom(db, rm.room_id, 5, 'Self-graded'))).rejects.toThrow(/warden or clerk/)
+  await expect(as(admin, (db) => hall.inspectRoom(db, rm.room_id, 6, ''))).rejects.toThrow()
+  expect((await as(kid, (db) => hall.listInspections(db, rm.room_id))).map((i) => [i.score, i.note])).toEqual([[4, 'Tidy']])
+  expect(await as(cook, (db) => hall.listInspections(db, rm.room_id))).toEqual([])
+})
