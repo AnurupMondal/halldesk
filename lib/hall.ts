@@ -151,7 +151,8 @@ export async function getStudent(db: Db, collegeId: string, studentId: string) {
     select s.id, s.name, s.admitted_on, s.user_id is not null as has_account, ${CONTACT_OK} as full_record,
            case when ${CONTACT_OK} then s.email end as email, case when ${CONTACT_OK} then s.contact_number end as contact_number,
            case when ${CONTACT_OK} then s.permanent_address end as permanent_address, case when ${CONTACT_OK} then s.parent_email end as parent_email,
-           case when ${CONTACT_OK} then s.admission_note_ref end as admission_note_ref, ${CONTACT_OK} and s.photo is not null as has_photo, s.erased_at
+           case when ${CONTACT_OK} then s.admission_note_ref end as admission_note_ref,
+           case when ${CONTACT_OK} then s.blood_group end as blood_group, case when ${CONTACT_OK} then s.emergency_contact end as emergency_contact, ${CONTACT_OK} and s.photo is not null as has_photo, s.erased_at
     from students s where s.id = $1 and s.college_id = $2`, [studentId, collegeId])
   if (!rows[0]) return undefined
   const history = await db.query(`
@@ -166,7 +167,7 @@ export async function getStudent(db: Db, collegeId: string, studentId: string) {
     invite: invite.rows[0] as { token: string; accepted_at: Date | null } | undefined,
   } as {
     id: string; name: string; email: string | null; contact_number: string | null; permanent_address: string | null; full_record: boolean; erased_at: Date | null
-    parent_email: string | null; admission_note_ref: string | null; admitted_on: Date; has_photo: boolean; has_account: boolean
+    parent_email: string | null; admission_note_ref: string | null; blood_group: string | null; emergency_contact: string | null; admitted_on: Date; has_photo: boolean; has_account: boolean
     allotments: { id: string; start_date: Date; end_date: Date | null; room: string; type: string; hall: string; hall_id: string; out_note: string | null }[]
     current?: { room: string; type: string; hall: string; hall_id: string; start_date: Date }
     invite?: { token: string; accepted_at: Date | null }
@@ -320,13 +321,16 @@ export const withdrawRoomRequest = (db: Db, id: string) => callH(db.query(`selec
 
 // Editing a student's details -------------------------------------------------------------
 
-export type StudentEdit = { name: string; contact_number: string; permanent_address: string; parent_email: string; admission_note_ref: string }
+export type StudentEdit = { name: string; contact_number: string; permanent_address: string; parent_email: string; admission_note_ref: string; blood_group?: string; emergency_contact?: string }
 /** The hall office or admin corrects a student's record. The email stays: it is how their account was linked. */
 export async function updateStudent(db: Db, collegeId: string, studentId: string, s: StudentEdit) {
   const { rowCount } = await callH(db.query(`
-    update students set name = $3, contact_number = nullif($4, ''), permanent_address = nullif($5, ''), parent_email = nullif(lower($6), ''), admission_note_ref = nullif($7, '')
+    update students set name = $3, contact_number = nullif($4, ''), permanent_address = nullif($5, ''), parent_email = nullif(lower($6), ''), admission_note_ref = nullif($7, ''),
+        -- Left out (null) means unchanged: older callers, such as the agent tool, do not send these.
+        blood_group = case when $8::text is null then blood_group else nullif($8, '') end,
+        emergency_contact = case when $9::text is null then emergency_contact else nullif($9, '') end
     where id = $1 and college_id = $2`,
-    [studentId, collegeId, s.name.trim(), s.contact_number.trim(), s.permanent_address.trim(), s.parent_email.trim(), s.admission_note_ref.trim()]))
+    [studentId, collegeId, s.name.trim(), s.contact_number.trim(), s.permanent_address.trim(), s.parent_email.trim(), s.admission_note_ref.trim(), s.blood_group ?? null, s.emergency_contact?.trim() ?? null]))
   if (!rowCount) throw new Error('You cannot change this student’s details')
 }
 export const updateMyContact = (db: Db, collegeId: string, phone: string, address: string) =>

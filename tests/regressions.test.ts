@@ -295,3 +295,15 @@ it('limits applications, keeps applicants from deciding their own, and drops con
   expect(row).toEqual({ contact_number: null, permanent_address: null, decision_note: 'Staff cannot live in' })
   await pool.query(`delete from memberships where user_id = 'r-appl'`)
 })
+
+it('keeps blood group and emergency contact unless sent, and erasing clears them', async () => {
+  const { id } = await as(admin, (db) => hall.admitStudent(db, college, { name: 'Jaya', email: 'jaya@example.test' }))
+  const base = { name: 'Jaya', contact_number: '', permanent_address: '', parent_email: '', admission_note_ref: '' }
+  await as(admin, (db) => hall.updateStudent(db, college, id, { ...base, blood_group: 'O+', emergency_contact: ' Ravi (father), 98765 43210 ' }))
+  await as(admin, (db) => hall.updateStudent(db, college, id, base))  // e.g. the agent tool, which does not send them
+  const s = await as(admin, (db) => hall.getStudent(db, college, id))
+  expect([s!.blood_group, s!.emergency_contact]).toEqual(['O+', 'Ravi (father), 98765 43210'])
+  await expect(as(admin, (db) => hall.updateStudent(db, college, id, { ...base, blood_group: 'Z' }))).rejects.toThrow()
+  await as(admin, (db) => hall.eraseStudent(db, id))
+  expect((await pool.query(`select blood_group, emergency_contact from students where id = $1`, [id])).rows[0]).toEqual({ blood_group: null, emergency_contact: null })
+})

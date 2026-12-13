@@ -48,6 +48,7 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
             <>
               <Fact label="Email">{s.email}</Fact>
               <Fact label="Contact">{s.contact_number ?? '—'}</Fact>
+              {(s.blood_group || s.emergency_contact) && <Fact label="Emergency">{[s.blood_group && `Blood group ${s.blood_group}`, s.emergency_contact].filter(Boolean).join(' · ')}</Fact>}
               <Fact label="Parent email">{s.parent_email ?? '—'}</Fact>
               <Fact label="Permanent address"><span className="whitespace-pre-line">{s.permanent_address ?? '—'}</span></Fact>
             </>
@@ -79,6 +80,9 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
               <ActionForm action={updateStudentAction.bind(null, cid, sid)} submit="Save details" className="mt-3 grid gap-3">
                 <TextField label="Name" name="name" defaultValue={s.name} required maxLength={120} />
                 <TextField label="Contact number" name="contact_number" defaultValue={s.contact_number ?? ''} maxLength={20} />
+                <SelectField label="Blood group" name="blood_group" defaultValue={s.blood_group ?? ''} placeholder="Not known"
+                  options={['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((g) => ({ value: g, label: g }))} />
+                <TextField label="Emergency contact (name and phone)" name="emergency_contact" defaultValue={s.emergency_contact ?? ''} maxLength={120} placeholder="e.g. Sunita Rao (mother), 98765 43210" />
                 <TextField label="Parent email" name="parent_email" type="email" defaultValue={s.parent_email ?? ''} />
                 <TextField label="Admission reference" name="admission_note_ref" defaultValue={s.admission_note_ref ?? ''} maxLength={60} />
                 <TextArea label="Permanent address" name="permanent_address" defaultValue={s.permanent_address ?? ''} maxLength={500} />

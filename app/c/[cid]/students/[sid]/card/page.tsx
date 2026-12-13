@@ -40,6 +40,8 @@ export default async function IdCard({ params }: PageProps<'/c/[cid]/students/[s
             <Line label="Room">{s.current.room}</Line>
             <Line label="Since">{date(s.current.start_date)}</Line>
             {s.admission_note_ref && <Line label="Ref.">{s.admission_note_ref}</Line>}
+            {s.blood_group && <Line label="Blood">{s.blood_group}</Line>}
+            {s.emergency_contact && <Line label="In emergency">{s.emergency_contact}</Line>}
             <div className="mt-auto border-t border-black/30 pt-[1mm] text-[6pt] text-black/60">Warden&rsquo;s signature</div>
           </div>
           {qr && (

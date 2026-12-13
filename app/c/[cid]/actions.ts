@@ -217,6 +217,7 @@ export async function updateStudentAction(cid: string, sid: string, _: FormState
     await asMe((db) => hall.updateStudent(db, cid, sid, {
       name: text(d, 'name'), contact_number: text(d, 'contact_number'), permanent_address: text(d, 'permanent_address'),
       parent_email: parent, admission_note_ref: text(d, 'admission_note_ref'),
+      blood_group: text(d, 'blood_group'), emergency_contact: text(d, 'emergency_contact'),
     }))
     return { ok: 'Saved.' }
   })
