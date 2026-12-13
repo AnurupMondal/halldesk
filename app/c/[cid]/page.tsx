@@ -152,6 +152,9 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
             </Link>
           )) : <Empty>Nothing waiting. Leave, complaints, payroll and cheques that need someone show up here.</Empty>}
           {upcoming.length > 0 && <p className="mt-3 text-xs text-[var(--muted-ink)]">Switched on but not built yet: {upcoming.map((m) => m.name).join(', ')}.</p>}
+          {has('admin', 'controlling_warden', 'hall_warden', 'hall_clerk') && (
+            <Link href={`/c/${cid}/report`} className="mt-4 block border-t border-[var(--rule)] pt-3 text-sm text-[var(--accent-ink)]">Print the morning report →</Link>
+          )}
         </Panel>
       </div>
     </>
