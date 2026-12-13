@@ -12,6 +12,7 @@ export function TopBar({ user, title, children }: { user: { name: string; email:
         {title && <span className="min-w-0 truncate text-sm font-medium" title={title}>{title}</span>}
         <span className="flex-1" />
         <Link href="/agents" className="hidden whitespace-nowrap text-sm text-[var(--muted-ink)] hover:text-[var(--ink)] sm:block">AI agents</Link>
+        <Link href="/help" className="hidden whitespace-nowrap text-sm text-[var(--muted-ink)] hover:text-[var(--ink)] sm:block">Help</Link>
         <span className="mono-label hidden xl:block">{user.email}</span>
         <form action={signOutAction}><GlassButton type="submit" size="sm">Sign out</GlassButton></form>
       </div>
