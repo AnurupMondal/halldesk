@@ -82,8 +82,8 @@ export function FileField({ label, name, accept, hint }: { label: string; name: 
 /** A link someone must send on (invite links, until email is set up), with a copy button. */
 export function CopyLink({ url }: { url: string }) {
   return (
-    <span className="mt-2 flex items-center gap-2">
-      <code className="truncate rounded-lg bg-white/80 px-2 py-1 text-xs text-[var(--ink)]">{url}</code>
+    <span className="mt-2 flex min-w-0 max-w-full items-center gap-2">
+      <code className="min-w-0 truncate rounded-lg bg-white/80 px-2 py-1 text-xs text-[var(--ink)]">{url}</code>
       <GlassButton type="button" size="sm" onClick={() => navigator.clipboard.writeText(url)}>Copy</GlassButton>
     </span>
   )

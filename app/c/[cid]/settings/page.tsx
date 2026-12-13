@@ -203,7 +203,7 @@ async function PeopleStep({ cid, messOn }: { cid: string; messOn: boolean }) {
   }))
   const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
   return (
-    <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <Panel title="People">
         <ul>
           {members.map((m) => (
