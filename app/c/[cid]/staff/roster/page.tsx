@@ -28,8 +28,8 @@ export default async function Roster({ params, searchParams }: PageProps<'/c/[ci
   const halls = [...new Set(working.map((s) => s.hall))]
 
   const grid = (hall: string) => (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <div className="relative overflow-x-auto">
+      <table className="w-max min-w-full text-left text-sm">
         <thead><tr className="mono-label"><th className="pb-2 pr-3 font-normal">Staff</th>{days.map((d) => <th key={d} className="pb-2 pr-2 font-normal">{dayName(d)}</th>)}</tr></thead>
         <tbody>
           {working.filter((s) => s.hall === hall).map((s) => (
@@ -62,10 +62,10 @@ export default async function Roster({ params, searchParams }: PageProps<'/c/[ci
       </div>
       {working.length ? (
         canEdit ? (
-          <ActionForm action={setRosterAction.bind(null, cid, week)} submit="Save the week" className="grid gap-6">
+          <ActionForm action={setRosterAction.bind(null, cid, week)} submit="Save the week" className="grid grid-cols-[minmax(0,1fr)] gap-6">
             {halls.map((h) => <Panel key={h} title={h}>{grid(h)}</Panel>)}
           </ActionForm>
-        ) : <div className="grid gap-6">{halls.map((h) => <Panel key={h} title={h}>{grid(h)}</Panel>)}</div>
+        ) : <div className="grid grid-cols-[minmax(0,1fr)] gap-6">{halls.map((h) => <Panel key={h} title={h}>{grid(h)}</Panel>)}</div>
       ) : <Empty>No staff yet. Add them on the Staff page.</Empty>}
     </>
   )
