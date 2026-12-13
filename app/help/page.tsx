@@ -62,6 +62,7 @@ const ROLES: { title: string; who: string; items: [string, string][] }[] = [
       ['Run a catering tender and compare bids', 'Mess → Tenders'],
       ['Book the common room or a court', 'Hall life → Facilities'],
       ['Log a parcel or see one waiting for you', 'Hall life → Parcels'],
+      ['Download all your college’s data', 'Settings → People → Your college’s data'],
       ['Plan and print the staff duty roster', 'Payroll → Staff and leave days → Weekly duty roster'],
       ['Plan water tank cleaning, fire checks and other upkeep', 'Occupancy → Preventive upkeep'],
       ['Record a room inspection on your rounds', 'Occupancy → the room'],

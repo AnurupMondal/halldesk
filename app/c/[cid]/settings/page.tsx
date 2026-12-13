@@ -243,6 +243,10 @@ async function PeopleStep({ cid, messOn }: { cid: string; messOn: boolean }) {
           {messOn && <SelectField label="Mess (for mess managers)" name="mess" options={messes.map((m) => ({ value: m.id, label: m.name }))} placeholder="Choose a mess" />}
         </ActionForm>
       </Panel>
+      <Panel title="Your college's data" className="md:col-span-2">
+        <p className="mb-4 text-sm text-[var(--muted-ink)]">Download everything HallDesk holds for this college as one JSON file, to keep as a backup or to take elsewhere. Photos, bills and link secrets are left out.</p>
+        <GlassButton asChild size="md"><a href={`/c/${cid}/settings/export`} download>Download all data</a></GlassButton>
+      </Panel>
       <Panel title="Online applications" className="md:col-span-2">
         <p className="mb-4 text-sm text-[var(--muted-ink)]">Let new students apply for a hall seat with a link: they sign in, fill a short form, and you or a hall clerk admit or decline them on the Students page. Closing applications stops the link working.</p>
         {applyAt ? (
