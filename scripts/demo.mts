@@ -1,5 +1,6 @@
 // A demo college with halls, rooms, a mess, students in rooms, this month's bill, payments,
-// staff, notices, complaints and leave waiting for a decision, so the app can be shown full.
+// staff, notices (one to confirm), complaints, leave, a guest room booking, an expected visitor, a late
+// entry, tonight's roll call and a room under repair, so the app can be shown full.
 // Run with `npm run demo -- you@example.com` after signing up with that email; you become its
 // admin. Everything goes through the app's own functions as you, except what only students can
 // do (filing complaints, applying for leave), which is added directly since demo students have
@@ -71,7 +72,13 @@ const ids = await withUser(user.id, 'web', async (db) => {
   }
   await life.postNotice(db, college, { title: 'Water supply off on Sunday, 7 am to 11 am', body: 'Tank cleaning in both halls. Store water on Saturday night.', pinned: true })
   await life.postNotice(db, college, { title: 'Hall day cultural evening', body: 'Music, dance and a play by first years. Dinner served late.', event_at: `${meals.addDays(today, 6)}T18:30:00+05:30`, place: 'Nilgiri lawn' })
-  return { nilgiri, kaveri, mess, students }
+  await life.postNotice(db, college, { title: 'Gate closes at 10 pm from Monday', body: 'Please come in by 10 pm. Late entries are recorded and shown to parents.', needs_ack: true })
+  const guestRoom = await life.addGuestRoom(db, college, nilgiri, 'Guest room G1', 900)
+  const n203 = (await hall.listRooms(db, college)).find((r) => r.hall_id === nilgiri && r.number === '203')!
+  await hall.setRoomService(db, n203.id, 'Bathroom tiles being replaced')
+  await meals.recordLateEntry(db, students[4].id, new Date(Date.now() - 9 * 3600e3), 'Train was late')
+  await meals.takeRoll(db, kaveri, today, [students[6].id])
+  return { nilgiri, kaveri, mess, students, guestRoom }
 })
 
 // What students would do themselves.
@@ -83,6 +90,12 @@ await asSystem(async (c) => {
     ($1, $4, $5, $6, 'mess', 'Dinner rice undercooked', 'Rice was hard on Tuesday and Wednesday nights.')`, [college, a.id, a.hall, b.id, b.hall, ids.mess])
   await c.query(`insert into leaves (college_id, student_id, hall_id, from_date, to_date, reason, status) values ($1, $2, $3, $4, $5, 'Sister''s wedding at home', 'pending')`,
     [college, d.id, d.hall, meals.addDays(today, 3), meals.addDays(today, 8)])
+  await c.query(`insert into guest_bookings (college_id, hall_id, guest_room_id, student_id, guest_name, relation, guest_phone, from_date, to_date, fee)
+    values ($1, $2, $3, $4, 'Mrs Lakshmi Sharma', 'Mother', '98450 12345', $5, $6, 1800)`, [college, ids.nilgiri, ids.guestRoom, a.id, meals.addDays(today, 5), meals.addDays(today, 7)])
+  await c.query(`insert into expected_visits (college_id, hall_id, student_id, name, phone, on_date, note) values ($1, $2, $3, 'Mr Suresh Patel', '98450 67890', $4, 'Father, bringing books')`,
+    [college, b.hall, b.id, today])
+  await c.query(`insert into notice_acks (notice_id, student_id) select n.id, s.id from notices n, unnest($2::uuid[]) s(id) where n.college_id = $1 and n.needs_ack`,
+    [college, ids.students.slice(0, 3).map((x) => x.id)])
 }, user.id)
 
 await withUser(user.id, 'web', (db) => hall.updateCollege(db, college, { setup_done: true }))
