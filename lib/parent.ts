@@ -17,6 +17,7 @@ export type ParentView = {
   room: { hall: string; room: string; since: string } | null
   leaves: { from: string; to: string; status: string; out: string | null; in: string | null }[]
   absences: string[]
+  late?: string[]
 }
 /** Runs as the system: the caller is an anonymous parent holding the token. */
 export async function parentView(db: Db, token: string) {

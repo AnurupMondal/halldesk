@@ -175,3 +175,23 @@ it('does not allot a room that is out of service, and stops counting it as vacan
   await as(admin, (db) => hall.setRoomService(db, room, null))
   await as(admin, (db) => hall.allotRoom(db, id, room))
 })
+
+it('keeps a late-entry register the student and their parent can see', async () => {
+  const meals = await import('@/lib/meals')
+  const parent = await import('@/lib/parent')
+  const at = new Date(Date.now() - 2 * 3600e3)
+  await expect(as(kid, (db) => meals.recordLateEntry(db, anil, at, 'Bus was late'))).rejects.toThrow(/Only the hall office/)
+  await expect(as(admin, (db) => meals.recordLateEntry(db, anil, new Date(Date.now() + 3600e3), ''))).rejects.toThrow(/last seven days/)
+  const id = await as(admin, (db) => meals.recordLateEntry(db, anil, at, 'Bus was late'))
+  const mine = await as(kid, (db) => meals.listLateEntries(db, college))
+  expect(mine).toHaveLength(1)
+  expect(mine[0]).toMatchObject({ student: 'Anil', reason: 'Bus was late', times_30: 1 })
+  expect((await as(cook, (db) => meals.listLateEntries(db, college)))).toHaveLength(0)
+  const token = await as(kid, (db) => parent.makeParentLink(db, anil))
+  const c = await pool.connect()
+  try { expect((await parent.parentView(c, token))!.late).toHaveLength(1) } finally { c.release() }
+  const { listUpdates } = await import('@/lib/updates')
+  expect((await as(kid, (db) => listUpdates(db, college))).map((u) => u.title)).toContain('Late entry recorded')
+  await as(admin, (db) => meals.deleteLateEntry(db, id))
+  expect(await as(kid, (db) => meals.listLateEntries(db, college))).toHaveLength(0)
+})

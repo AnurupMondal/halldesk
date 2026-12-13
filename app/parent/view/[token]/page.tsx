@@ -44,6 +44,9 @@ export default async function ParentViewPage({ params }: PageProps<'/parent/view
             <Panel title="Nights absent without leave, last 30">
               {v.absences.length ? <><div className="text-3xl font-semibold tabular-nums">{v.absences.length}</div><p className="mt-1 text-sm text-[var(--muted-ink)]">{v.absences.map(day).join(', ')}</p></> : <Empty>None. Present at every roll call, or on approved leave.</Empty>}
             </Panel>
+            <Panel title="Came in after the gate closed, last 30 days">
+              {v.late?.length ? <><div className="text-3xl font-semibold tabular-nums">{v.late.length}</div><p className="mt-1 text-sm text-[var(--muted-ink)]">{v.late.map((t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })).join(', ')}</p></> : <Empty>Never.</Empty>}
+            </Panel>
           </div>
         </>
       )}

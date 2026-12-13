@@ -164,3 +164,21 @@ export async function dietAction(cid: string, _: FormState, d: FormData) {
     return { ok: 'Saved. The mess will count you in.' }
   })
 }
+
+export async function lateEntryAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const student = String(d.get('student') ?? ''), at = String(d.get('came_in_at') ?? '')
+    if (!student || !at) return { error: 'Choose the student and the time they came in' }
+    const when = new Date(`${at}:00+05:30`)
+    if (Number.isNaN(when.getTime())) return { error: 'Enter the time they came in' }
+    await asMe((db) => meals.recordLateEntry(db, student, when, String(d.get('reason') ?? '')))
+    return { ok: 'Recorded. The student sees it in their updates.' }
+  })
+}
+
+export async function deleteLateEntryAction(cid: string, id: string) {
+  return attempt(cid, async () => {
+    await asMe((db) => meals.deleteLateEntry(db, id))
+    return { ok: 'Removed.' }
+  })
+}

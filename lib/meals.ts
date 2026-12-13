@@ -277,3 +277,23 @@ export async function dietCounts(db: Db, messId: string, d: string) {
   const { rows } = await call(db.query(`select * from app.diet_counts($1, $2)`, [messId, d]))
   return rows as { meal: string; diet: Diet; expected: number }[]
 }
+
+// Late entries ------------------------------------------------------------------------------
+
+export type LateEntry = { id: string; student_id: string; student: string; hall: string; room: string | null; came_in_at: Date; reason: string | null; recorded_by: string | null; created_at: Date; times_30: number }
+
+/** Late entries the caller can see (the hall office: its halls; a student: their own), newest first. */
+export async function listLateEntries(db: Db, collegeId: string, opts: { days?: number; studentId?: string } = {}) {
+  const { rows } = await db.query(`
+    select l.id, l.student_id, s.name as student, h.name as hall,
+           (select r.number from allotments a join rooms r on r.id = a.room_id where a.student_id = l.student_id and a.end_date is null) as room,
+           l.came_in_at, l.reason, app.person_name(l.college_id, l.recorded_by) as recorded_by, l.created_at,
+           (select count(*)::int from late_entries x where x.student_id = l.student_id and x.came_in_at > now() - interval '30 days') as times_30
+    from late_entries l join students s on s.id = l.student_id join halls h on h.id = l.hall_id
+    where l.college_id = $1 and l.came_in_at > now() - make_interval(days => $2) and ($3::uuid is null or l.student_id = $3)
+    order by l.came_in_at desc`, [collegeId, opts.days ?? 30, opts.studentId ?? null])
+  return rows as LateEntry[]
+}
+export const recordLateEntry = async (db: Db, studentId: string, at: Date, reason: string) =>
+  (await call(db.query(`select app.record_late_entry($1, $2, $3) as id`, [studentId, at, reason]))).rows[0].id as string
+export const deleteLateEntry = (db: Db, id: string) => call(db.query(`select app.delete_late_entry($1)`, [id]))

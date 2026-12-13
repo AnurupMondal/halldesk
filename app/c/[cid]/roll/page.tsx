@@ -3,13 +3,13 @@ import { notFound } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
 import { Checkbox } from '@/components/liquid-glass/controls/Checkbox'
 import { FilterSelect } from '@/components/filters'
-import { ActionForm } from '@/components/form'
+import { ActionForm, SelectField, TextField } from '@/components/form'
 import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
 import { listHalls } from '@/lib/hall'
-import { absentees, addDays, dayName, rollSheet } from '@/lib/meals'
+import { absentees, addDays, dayName, listLateEntries, rollSheet } from '@/lib/meals'
 import { today } from '@/lib/money'
-import { takeRollAction } from '../meal-actions'
+import { deleteLateEntryAction, lateEntryAction, takeRollAction } from '../meal-actions'
 
 const time = (d: Date) => new Date(d).toLocaleString('en-IN', { timeStyle: 'short', dateStyle: 'medium', timeZone: 'Asia/Kolkata' })
 
@@ -26,7 +26,15 @@ export default async function RollCall({ params, searchParams }: PageProps<'/c/[
   const nights = Array.from({ length: 8 }, (_, i) => addDays(t, -i))
   const hallId = typeof sp.hall === 'string' && halls.some((h) => h.id === sp.hall) ? sp.hall : halls[0].id
   const date = typeof sp.date === 'string' && nights.includes(sp.date) ? sp.date : t
-  const { sheet, missing } = await asMe(async (db) => ({ sheet: await rollSheet(db, hallId, date), missing: await absentees(db, hallId) }))
+  const { sheet, missing, residents, late } = await asMe(async (db) => {
+    const sheet = await rollSheet(db, hallId, date)
+    return {
+      sheet, missing: await absentees(db, hallId),
+      residents: date === t ? sheet.lines : (await rollSheet(db, hallId, t)).lines,
+      late: (await listLateEntries(db, cid)).filter((l) => l.hall === halls.find((h) => h.id === hallId)?.name),
+    }
+  })
+  const nowIst = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 16)
   const counts = { leave: sheet.lines.filter((l) => l.on_leave).length, absent: sheet.lines.filter((l) => l.status === 'absent').length }
 
   return (
@@ -66,6 +74,28 @@ export default async function RollCall({ params, searchParams }: PageProps<'/c/[
           )) : <Empty>Nobody has been absent without leave.</Empty>}
         </Panel>
       </div>
+
+      <Panel title="Late entries · last 30 days" className="mt-6">
+        <p className="mb-4 text-sm text-[var(--muted-ink)]">Record a resident coming in after the gate closes. They see it in their updates; three or more in 30 days is marked.</p>
+        {residents.length > 0 && (
+          <ActionForm action={lateEntryAction.bind(null, cid)} submit="Record late entry" className="mb-6 grid gap-3 sm:grid-cols-3">
+            <SelectField label="Student" name="student" placeholder="Choose a resident" options={residents.map((l) => ({ value: l.student_id, label: `${l.name} · ${l.room}` }))} />
+            <TextField label="Came in at" name="came_in_at" type="datetime-local" defaultValue={nowIst} required />
+            <TextField label="Reason they gave" name="reason" maxLength={300} />
+          </ActionForm>
+        )}
+        {late.length ? late.map((l) => (
+          <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--rule)] py-3 first:border-t-0">
+            <span>
+              <Link href={`/c/${cid}/students/${l.student_id}`} className="font-medium hover:text-[var(--accent-ink)]">{l.student}</Link>
+              {l.room && <span className="text-sm text-[var(--muted-ink)]"> · {l.room}</span>}
+              {l.times_30 >= 3 && <span className="mono-label ml-2 text-[#d23f31]">{l.times_30} times in 30 days</span>}
+              <span className="block text-xs text-[var(--muted-ink)]">{time(l.came_in_at)}{l.reason ? ` · ${l.reason}` : ''}{l.recorded_by ? ` · recorded by ${l.recorded_by}` : ''}</span>
+            </span>
+            {Date.now() - new Date(l.created_at).getTime() < 864e5 && <ActionForm action={deleteLateEntryAction.bind(null, cid, l.id)} submit="Remove" tone="plain" />}
+          </div>
+        )) : <Empty>Nobody has come in late.</Empty>}
+      </Panel>
     </>
   )
 }

@@ -87,6 +87,9 @@ export function buildServer(userId: string) {
     async ({ request_id, approve, note }, db) => { await hall.decideRoomRequest(db, request_id, approve, note ?? ''); return { ok: true } })
   tool('vacate_room', "End a student's current allotment today.", z.object({ college_id: college, student_id: id('Student') }),
     async ({ student_id }, db) => { await hall.vacateRoom(db, student_id); return { ok: true } })
+  tool('set_room_service', 'Take a room out of service with a reason (it will not be allotted; students in it stay), or put it back with reason omitted. The admin, or that hall\'s warden or clerk.',
+    z.object({ college_id: college, room_id: id('Room'), reason: z.string().min(1).max(200).optional() }),
+    async ({ room_id, reason }, db) => { await hall.setRoomService(db, room_id, reason ?? null); return { ok: true } })
   tool('occupancy', 'Beds, occupied and vacant per hall and in total.', z.object({ college_id: college }),
     ({ college_id }, db) => hall.occupancy(db, college_id))
   tool('audit_log', 'Recent changes, newest first (college admins and the controlling warden).', z.object({ college_id: college, limit: z.number().int().min(1).max(500).optional() }),
@@ -206,6 +209,12 @@ export function buildServer(userId: string) {
       const { expires_at } = (await parent.parentLink(db, student_id))!
       return { url: `${process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'}/parent/view/${token}`, expires_at }
     })
+  tool('list_late_entries', 'The late-entry register for the last N days (default 30): who came in after the gate closed, when, why, and how often in 30 days. The hall office sees its halls; a student sees their own.',
+    z.object({ college_id: college, days: z.number().int().min(1).max(365).optional() }),
+    async ({ college_id, days }, db) => { await needs(db, college_id, 'leave'); return meals.listLateEntries(db, college_id, { days }) })
+  tool('record_late_entry', 'As the hall office, record a resident coming in after the gate closed. came_in_at is an ISO time within the last seven days; the student is told.',
+    z.object({ college_id: college, student_id: id('Student'), came_in_at: z.iso.datetime({ offset: true }), reason: z.string().max(300).optional() }),
+    async ({ college_id, student_id, came_in_at, reason }, db) => { await needs(db, college_id, 'leave'); return { id: await meals.recordLateEntry(db, student_id, new Date(came_in_at), reason ?? '') } })
   tool('list_updates', 'Your updates in a college, newest first: decisions on your leave, replies to your complaints, room changes and payments received.',
     z.object({ college_id: college }), async ({ college_id }, db) => (await import('./updates')).listUpdates(db, college_id))
   tool('list_guest_rooms', 'Guest rooms of the college with their nightly rates.', z.object({ college_id: college }),
