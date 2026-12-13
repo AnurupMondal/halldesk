@@ -28,7 +28,8 @@ To see it full of data: sign up, then run `npm run demo -- you@example.com` with
 creates "Demo Institute of Technology" with two halls, a mess and its weekly menu, students in
 rooms, this month's bill, payments, staff, notices (one to confirm), complaints (one assigned to a
 worker), leave, a guest room booking, an expected visitor, tonight's roll call, a late entry, a room
-out of service, a furnished room and a stocked mess store with two items running low, with you as
+out of service, a furnished and inspected room, a stocked mess store with two items running low,
+upkeep jobs (one overdue), a bookable badminton court and a parcel at the desk, with you as
 its admin. Run it again for another copy.
 
 Tests: `npm test` (Vitest). They use the separate `hall_test` database and reset it each run.
