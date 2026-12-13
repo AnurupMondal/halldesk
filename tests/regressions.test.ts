@@ -158,3 +158,20 @@ it('an admin cannot put a guest room in another college’s hall', async () => {
   await expect(as(admin, (db) => life.addGuestRoom(db, college, far, 'G9', 500))).rejects.toThrow()
   expect((await pool.query(`select count(*)::int n from guest_rooms where hall_id = $1`, [far])).rows[0].n).toBe(0)
 })
+
+it('does not allot a room that is out of service, and stops counting it as vacant', async () => {
+  const h = (await pool.query(`select id from halls where college_id = $1 and name = 'Other'`, [college])).rows[0].id
+  await as(admin, (db) => hall.addRooms(db, college, h, '777', 'single'))
+  const room = (await pool.query(`select id from rooms where hall_id = $1 and number = '777'`, [h])).rows[0].id
+  const before = (await as(admin, (db) => hall.occupancy(db, college))).total.vacant
+  await expect(as(kid, (db) => hall.setRoomService(db, room, 'Ceiling leak'))).rejects.toThrow(/Only the hall office/)
+  await as(admin, (db) => hall.setRoomService(db, room, 'Ceiling leak'))
+  const after = await as(admin, (db) => hall.occupancy(db, college))
+  expect(after.total.vacant).toBe(before - 1)
+  expect(after.total.out_beds).toBe(1)
+  expect((await as(admin, (db) => hall.listRooms(db, college, { vacantOnly: true }))).some((r) => r.id === room)).toBe(false)
+  const { id } = await as(admin, (db) => hall.admitStudent(db, college, { name: 'Dev', email: 'dev@example.test' }))
+  await expect(as(admin, (db) => hall.allotRoom(db, id, room))).rejects.toThrow(/out of service: Ceiling leak/)
+  await as(admin, (db) => hall.setRoomService(db, room, null))
+  await as(admin, (db) => hall.allotRoom(db, id, room))
+})

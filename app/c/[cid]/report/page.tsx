@@ -50,7 +50,7 @@ export default async function MorningReport({ params, searchParams }: PageProps<
         <div className="text-[var(--muted-ink)]">{college.name} · {dayName(t)} · printed {time(new Date())}</div>
       </header>
 
-      <Section title="Rooms">{hall.occupied} of {hall.beds} beds taken · {hall.beds - hall.occupied} free</Section>
+      <Section title="Rooms">{hall.occupied} of {hall.beds} beds taken · {hall.beds - hall.occupied - hall.out_beds} free{hall.out_beds ? ` · ${hall.out_beds} out of service` : ''}</Section>
 
       {data.roll && (
         <Section title={`Roll call, night of ${dayName(lastNight)}`}>

@@ -259,3 +259,18 @@ export async function revokeParentLinkAction(cid: string, sid: string) {
     return { ok: 'Link withdrawn.' }
   })
 }
+
+export async function roomOutAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    if (!text(d, 'room') || !text(d, 'reason')) return { error: 'Choose the room and say why' }
+    await asMe((db) => hall.setRoomService(db, text(d, 'room'), text(d, 'reason')))
+    return { ok: 'Taken out of service. It will not be allotted until it is back.' }
+  })
+}
+
+export async function roomBackAction(cid: string, roomId: string) {
+  return attempt(cid, async () => {
+    await asMe((db) => hall.setRoomService(db, roomId, null))
+    return { ok: 'Back in service.' }
+  })
+}

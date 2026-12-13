@@ -47,7 +47,7 @@ it('moves a student to another room, keeping history, and counts occupancy', asy
     expect(s?.current?.room).toBe('103')
     expect(s?.allotments).toHaveLength(2)
     const o = await hall.occupancy(db, college)
-    expect(o.total).toEqual({ rooms: 3, beds: 5, occupied: 1, vacant: 4 })
+    expect(o.total).toEqual({ rooms: 3, beds: 5, occupied: 1, out_beds: 0, vacant: 4 })
   })
 })
 

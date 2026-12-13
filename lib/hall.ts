@@ -66,10 +66,11 @@ export async function listHalls(db: Db, collegeId: string) {
     select h.id, h.name, h.rent_single::float, h.rent_twin::float, h.amenity_charge::float, h.mess_id,
            count(r.id)::int as rooms,
            coalesce(sum(case r.type when 'twin' then 2 else 1 end), 0)::int as beds,
-           coalesce(sum(app.room_taken(r.id)), 0)::int as occupied
+           coalesce(sum(app.room_taken(r.id)), 0)::int as occupied,
+           coalesce(sum(case when r.out_reason is not null then (case r.type when 'twin' then 2 else 1 end) - app.room_taken(r.id) else 0 end), 0)::int as out_beds
     from halls h left join rooms r on r.hall_id = h.id
     where h.college_id = $1 group by h.id order by h.name`, [collegeId])
-  return rows as ({ id: string; rooms: number; beds: number; occupied: number } & HallInput)[]
+  return rows as ({ id: string; rooms: number; beds: number; occupied: number; out_beds: number } & HallInput)[]
 }
 
 export async function saveHall(db: Db, collegeId: string, input: HallInput, hallId?: string) {
@@ -97,12 +98,12 @@ export async function listRooms(db: Db, collegeId: string, opts: { hallId?: stri
   const { rows } = await db.query(`
     select * from (
       select r.id, r.number, r.type, r.hall_id, h.name as hall,
-             (case r.type when 'twin' then 2 else 1 end) as capacity, app.room_taken(r.id) as taken
+             (case r.type when 'twin' then 2 else 1 end) as capacity, app.room_taken(r.id) as taken, r.out_reason, r.out_since
       from rooms r join halls h on h.id = r.hall_id
       where r.college_id = $1 and ($2::uuid is null or r.hall_id = $2)) x
-    where not $3 or taken < capacity
+    where not $3 or (taken < capacity and out_reason is null)
     order by hall, length(number), number`, [collegeId, opts.hallId ?? null, !!opts.vacantOnly])
-  return rows as { id: string; number: string; type: string; hall_id: string; hall: string; capacity: number; taken: number }[]
+  return rows as { id: string; number: string; type: string; hall_id: string; hall: string; capacity: number; taken: number; out_reason: string | null; out_since: Date | null }[]
 }
 
 // Students and allotment ------------------------------------------------
@@ -245,8 +246,12 @@ export async function getInvite(token: string) {
 
 export async function occupancy(db: Db, collegeId: string) {
   const halls = await listHalls(db, collegeId)
-  const total = halls.reduce((t, h) => ({ rooms: t.rooms + h.rooms, beds: t.beds + h.beds, occupied: t.occupied + h.occupied }), { rooms: 0, beds: 0, occupied: 0 })
-  return { halls: halls.map(({ id, name, rooms, beds, occupied }) => ({ id, name, rooms, beds, occupied, vacant: beds - occupied })), total: { ...total, vacant: total.beds - total.occupied } }
+  // Vacant means can be allotted now: free beds in rooms that are out of service are counted apart.
+  const total = halls.reduce((t, h) => ({ rooms: t.rooms + h.rooms, beds: t.beds + h.beds, occupied: t.occupied + h.occupied, out_beds: t.out_beds + h.out_beds }), { rooms: 0, beds: 0, occupied: 0, out_beds: 0 })
+  return {
+    halls: halls.map(({ id, name, rooms, beds, occupied, out_beds }) => ({ id, name, rooms, beds, occupied, out_beds, vacant: beds - occupied - out_beds })),
+    total: { ...total, vacant: total.beds - total.occupied - total.out_beds },
+  }
 }
 
 export async function auditLog(db: Db, collegeId: string, limit = 100) {
@@ -356,3 +361,6 @@ export async function exportMyData(db: Db, collegeId: string) {
   out.updates = (await db.query(`select coalesce(jsonb_agg(to_jsonb(u) ${HIDE} order by u.created_at), '[]') as rows from updates u where u.college_id = $1 and u.user_id = app.uid()`, [collegeId])).rows[0].rows
   return out
 }
+
+/** Take a room out of service with a reason, or put it back with reason null. */
+export const setRoomService = (db: Db, roomId: string, reason: string | null) => callH(db.query(`select app.set_room_service($1, $2)`, [roomId, reason]))
