@@ -8,6 +8,8 @@ import { listHalls } from '@/lib/hall'
 import { listGuestBookings, listVisits } from '@/lib/life'
 import { addDays, dayName, headcount, listLeaves, MEAL_NAMES, rollSheet } from '@/lib/meals'
 import { today } from '@/lib/money'
+import { listParcels } from '@/lib/parcels'
+import { listUpkeep } from '@/lib/upkeep'
 
 const time = (d: Date) => new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 const ageDays = (d: Date) => Math.floor((Date.now() - new Date(d).getTime()) / 864e5)
@@ -28,6 +30,8 @@ export default async function MorningReport({ params, searchParams }: PageProps<
     visitors: on('hall_life') ? (await listVisits(db, cid, { inside: true })).filter((v) => v.hall_id === hall.id) : [],
     complaints: on('complaints') ? (await listComplaints(db, cid, { status: 'active' })).filter((c) => c.hall === hall.name) : [],
     guests: on('hall_life') ? (await listGuestBookings(db, cid)).filter((b) => b.hall_id === hall.id && b.status === 'confirmed' && b.from_date <= t && t < b.to_date) : [],
+    parcels: on('hall_life') ? (await listParcels(db, cid)).filter((p) => p.hall === hall.name && !p.collected_at) : [],
+    upkeep: (await listUpkeep(db, cid)).filter((u) => u.hall_id === hall.id && (u.days_left == null || u.days_left <= 7)),
     meals: on('mess') && hall.mess_id ? (await headcount(db, hall.mess_id, t, 1).catch(() => [])) : [],
   }))
   const absent = data.roll?.lines.filter((l) => l.status === 'absent') ?? []
@@ -81,6 +85,16 @@ export default async function MorningReport({ params, searchParams }: PageProps<
       {on('complaints') && (
         <Section title={`Open complaints · ${data.complaints.length}`}>
           {data.complaints.length ? <List items={data.complaints.map((c) => `${c.title} (${c.student}${c.room ? `, room ${c.room}` : ''}) · ${c.status === 'open' ? 'no action yet' : 'in progress'} · ${ageDays(c.created_at)} days`)} /> : 'None.'}
+        </Section>
+      )}
+      {on('hall_life') && (
+        <Section title={`Parcels at the desk · ${data.parcels.length}`}>
+          {data.parcels.length ? <List items={data.parcels.map((p) => `${p.student}${p.room ? `, room ${p.room}` : ''}: ${[p.carrier, p.note].filter(Boolean).join(', ') || 'parcel'} · ${ageDays(p.arrived_at)} days`)} /> : 'None.'}
+        </Section>
+      )}
+      {data.upkeep.length > 0 && (
+        <Section title="Upkeep due this week">
+          <List items={data.upkeep.map((u) => `${u.name}: ${u.days_left == null ? 'never recorded' : u.days_left < 0 ? `${-u.days_left} days overdue` : u.days_left === 0 ? 'due today' : `due in ${u.days_left} days`}`)} />
         </Section>
       )}
       {data.meals.length > 0 && (
