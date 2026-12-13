@@ -71,3 +71,13 @@ it('the hall clerk can still open a receipt after the payer moves to another hal
   expect((await as(clerk, (db) => money.receiptRegister(db, college, nilgiri, p.fy))).map((l) => l.payer)).toEqual(['Anil'])
   expect(await as(clerk, (db) => money.getReceipt(db, college, p.id))).toMatchObject({ student: 'Anil', amount: 100 })
 })
+
+it('a no-dues certificate sees dues owed to another hall', async () => {
+  // Runs after the receipt test: Anil was billed in Nilgiri, paid ₹100, then moved to Other.
+  const otherClerk = { id: 'r-clerk2', name: 'Other Clerk' }
+  await pool.query(`insert into memberships(college_id, user_id, role, hall_id, name) values ($1, $2, 'hall_clerk', $3, $4)`, [college, otherClerk.id, other, otherClerk.name])
+  const c = await as(otherClerk, (db) => money.clearanceOf(db, anil))
+  expect(c.due).toBeGreaterThan(0)
+  expect(c.stays.map((x) => x.hall)).toEqual(['Nilgiri', 'Other'])
+  await expect(as(cook, (db) => money.clearanceOf(db, anil))).rejects.toThrow(/Only the hall office/)
+})

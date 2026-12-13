@@ -8,6 +8,11 @@ import { TextField } from '@/components/form'
 import { authClient } from '@/lib/auth-client'
 
 /** Sign in or create an account. When an agent's sign-in brought the person here, Better Auth continues that flow itself. */
+/** `next` if it stays on this site, else home: resolving it catches '//x', '/\\x' and tab tricks. */
+function sameSite(next: string) {
+  try { const u = new URL(next, window.location.origin); return u.origin === window.location.origin ? u.pathname + u.search + u.hash : '/' } catch { return '/' }
+}
+
 export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const params = useSearchParams()
   const next = params.get('next') ?? '/'
@@ -25,7 +30,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       : await authClient.signUp.email({ email, password, name: String(f.get('name')) })
     setPending(false)
     if (error) return setError(error.message ?? 'That did not work. Try again.')
-    if (!params.get('sig')) window.location.assign(/^\/(?![\/\\])/.test(next) ? next : '/') // no agent flow: go on in the app; same-site paths only, as '//x' and '/\x' leave the site
+    if (!params.get('sig')) window.location.assign(sameSite(next)) // no agent flow: go on in the app
   }
 
   const other = `${mode === 'sign-in' ? '/sign-up' : '/sign-in'}?${params.toString()}`

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { PrintButton } from '@/components/print-button'
 import { asMe, isUuid, loadCollege } from '@/lib/college'
 import { getStudent } from '@/lib/hall'
-import { monthName, rupees, studentDues } from '@/lib/money'
+import { clearanceOf, monthName, rupees } from '@/lib/money'
 
 const date = (d: Date) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -13,10 +13,10 @@ export default async function Clearance({ params }: PageProps<'/c/[cid]/students
   if (!isUuid(sid)) notFound()
   const { college, isStaff, on } = await loadCollege(cid)
   if (!isStaff || !on('charges')) notFound()
-  const { s, dues } = await asMe(async (db) => ({ s: await getStudent(db, cid, sid), dues: await studentDues(db, sid) }))
+  const { s, dues } = await asMe(async (db) => ({ s: await getStudent(db, cid, sid), dues: await clearanceOf(db, sid) }))
   if (!s?.full_record) notFound()
-  const lastBilled = dues.months[0]?.month
-  const stays = [...s.allotments].reverse()
+  const lastBilled = dues.last_billed
+  const stays = dues.stays
 
   if (dues.due > 0) {
     return (
@@ -46,7 +46,7 @@ export default async function Clearance({ params }: PageProps<'/c/[cid]/students
           <thead><tr className="border-b text-left text-sm"><th className="py-2 font-medium">Hall</th><th className="py-2 font-medium">Room</th><th className="py-2 font-medium">From</th><th className="py-2 font-medium">To</th></tr></thead>
           <tbody>
             {stays.map((a) => (
-              <tr key={a.id} className="border-b"><td className="py-2">{a.hall}</td><td className="py-2">{a.room}</td><td className="py-2">{date(a.start_date)}</td><td className="py-2">{a.end_date ? date(a.end_date) : 'still resident'}</td></tr>
+              <tr key={a.from + a.room} className="border-b"><td className="py-2">{a.hall}</td><td className="py-2">{a.room}</td><td className="py-2">{date(new Date(a.from))}</td><td className="py-2">{a.to ? date(new Date(a.to)) : 'still resident'}</td></tr>
             ))}
           </tbody>
         </table>

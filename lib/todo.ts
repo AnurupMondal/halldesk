@@ -12,7 +12,7 @@ export async function todo(db: Db, collegeId: string, on: (key: string) => boole
   const add = (count: number, label: string, note: string, path: string) => {
     if (count > 0) items.push({ label, count, note, href: `/c/${collegeId}${path}` })
   }
-  add(await n(`select count(*) n from room_requests where college_id = $1 and status = 'pending'`), 'Room changes to decide', 'students asking to move', '/students')
+  add(await n(`select count(*) n from room_requests q where college_id = $1 and status = 'pending' and (app.has_role(q.college_id, array['admin', 'controlling_warden']) or app.has_hall_role(q.college_id, q.hall_id, array['hall_warden']))`), 'Room changes to decide', 'students asking to move', '/students')
   add(await n(`select count(*) n from room_requests where college_id = $1 and status = 'approved'`), 'Room moves to make', 'approved, waiting for a new room', '/students')
   if (on('leave')) {
     add(await n(`select count(*) n from halls h where h.college_id = $1 and app.can_take_roll(h.college_id, h.id)

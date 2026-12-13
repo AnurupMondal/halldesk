@@ -199,3 +199,30 @@ describe('student export', () => {
     expect(mess.every((s) => s.email === null && s.contact_number === null && s.parent_email === null)).toBe(true)
   })
 })
+
+describe('review fixes', () => {
+  it('roll call marks a student overdue from leave as absent, not excused', async () => {
+    const h = (await pool.query(`select id from halls where name = 'Nilgiri'`)).rows[0].id
+    const anil = (await pool.query(`select id from students where user_id = $1`, [kid.id])).rows[0].id
+    const t = (await pool.query(`select app.today()::text d`)).rows[0].d
+    await pool.query(`insert into leaves(college_id, student_id, hall_id, from_date, to_date, reason, status, out_at)
+                      values ($1, $2, $3, $4::date - 5, $4::date - 2, 'home', 'approved', ($4::date - 5)::timestamptz)`, [college, anil, h, t])
+    const { lines } = await as(clerk, (db) => meals.rollSheet(db, h, t))
+    expect(lines.find((l) => l.student_id === anil)?.on_leave).toBe(false)
+    const r = await as(clerk, (db) => meals.takeRoll(db, h, t, [anil]))
+    expect(r.absent_n).toBe(1)
+    expect((await as(clerk, (db) => meals.absentees(db, h))).map((a) => a.name)).toContain('Anil Kumar')
+    expect((await as(clerk, (db) => meals.rollSheet(db, h, t))).taken?.taken_by).toBe(clerk.name)
+  })
+
+  it('closes a room request when the student moves without approval, and withdraws it when they leave', async () => {
+    const anil = (await pool.query(`select id from students where user_id = $1`, [kid.id])).rows[0].id
+    const id = await as(kid, (db) => hall.requestRoomChange(db, college, 'Back to a twin', 'Missing my friends'))
+    const twin = (await pool.query(`select id from rooms where number = '101'`)).rows[0].id
+    await as(clerk, (db) => hall.allotRoom(db, anil, twin))
+    expect((await pool.query(`select status from room_requests where id = $1`, [id])).rows[0].status).toBe('done')
+    const id2 = await as(kid, (db) => hall.requestRoomChange(db, college, 'A single again', 'Changed my mind'))
+    await as(clerk, (db) => hall.vacateRoom(db, anil))
+    expect((await pool.query(`select status, note from room_requests where id = $1`, [id2])).rows[0]).toEqual({ status: 'withdrawn', note: 'Moved out of the hall' })
+  })
+})

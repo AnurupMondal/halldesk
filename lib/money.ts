@@ -218,3 +218,9 @@ export function receiptGaps(lines: { receipt_no: number }[]) {
   const top = Math.max(0, ...have)
   return Array.from({ length: top }, (_, i) => i + 1).filter((n) => !have.has(n))
 }
+
+/** For a no-dues certificate: the student's whole account and every stay, whichever hall the caller works in. */
+export async function clearanceOf(db: Db, studentId: string) {
+  const { rows } = await call(db.query(`select due::float, to_char(last_billed, 'YYYY-MM-DD') as last_billed, stays from app.clearance_of($1)`, [studentId]))
+  return rows[0] as { due: number; last_billed: string | null; stays: { hall: string; room: string; from: string; to: string | null }[] }
+}

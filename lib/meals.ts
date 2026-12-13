@@ -250,10 +250,7 @@ export type RollLine = { student_id: string; name: string; room: string; on_leav
 /** Who lives in the hall on night `d`, with any marks already made, and when roll was taken. */
 export async function rollSheet(db: Db, hallId: string, d: string) {
   const lines = (await call(db.query(`select * from app.roll_sheet($1, $2)`, [hallId, d]))).rows as RollLine[]
-  const { rows } = await db.query(`
-    select r.taken_at, coalesce(m.name, m.email) as taken_by from roll_calls r
-    left join lateral (select name, email from memberships where user_id = r.taken_by and college_id = r.college_id limit 1) m on true
-    where r.hall_id = $1 and r.on_date = $2`, [hallId, d])
+  const { rows } = await db.query(`select taken_at, taken_by from app.roll_taken($1, $2)`, [hallId, d])
   return { lines, taken: rows[0] as { taken_at: Date; taken_by: string | null } | undefined }
 }
 export async function takeRoll(db: Db, hallId: string, d: string, absent: string[]) {
@@ -262,10 +259,6 @@ export async function takeRoll(db: Db, hallId: string, d: string, absent: string
 }
 /** Students marked absent (not on leave) in the hall over the last `days` nights, most often first. */
 export async function absentees(db: Db, hallId: string, days = 30) {
-  const { rows } = await db.query(`
-    select s.id as student_id, s.name, count(*)::int as nights, to_char(max(r.on_date), 'YYYY-MM-DD') as last
-    from roll_marks m join roll_calls r on r.id = m.roll_call_id join students s on s.id = m.student_id
-    where r.hall_id = $1 and m.status = 'absent' and r.on_date > app.today() - $2::int
-    group by s.id, s.name order by nights desc, last desc limit 50`, [hallId, days])
+  const { rows } = await db.query(`select * from app.absentees($1, $2)`, [hallId, days])
   return rows as { student_id: string; name: string; nights: number; last: string }[]
 }
