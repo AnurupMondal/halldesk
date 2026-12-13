@@ -230,6 +230,15 @@ export async function updateMyContactAction(cid: string, _: FormState, d: FormDa
   })
 }
 
+export async function allotManyAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const pairs = [...d.keys()].filter((k) => k.startsWith('allot_')).map((k) => ({ sid: k.slice(6), room: text(d, `room_${k.slice(6)}`) }))
+    if (!pairs.length) return { error: 'Tick at least one student' }
+    await asMe(async (db) => { for (const p of pairs) await hall.allotRoom(db, p.sid, p.room) })  // all or none: one transaction
+    return { ok: `Allotted ${pairs.length} ${pairs.length === 1 ? 'student' : 'students'}.` }
+  })
+}
+
 export async function vacateManyAction(cid: string, _: FormState, d: FormData) {
   return attempt(cid, async () => {
     const ids = [...d.keys()].filter((k) => k.startsWith('vacate_')).map((k) => k.slice(7))

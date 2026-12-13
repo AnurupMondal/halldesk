@@ -27,7 +27,7 @@ const ROLES: { title: string; who: string; items: [string, string][] }[] = [
     items: [
       ['Admit a student, or a whole list from a spreadsheet', 'Students → Admit a student; the spreadsheet import is on the Students page'],
       ['Admit online applicants', 'Students → Applications (the admin opens applications in Settings → People)'],
-      ['Allot, move or vacate', 'A student’s page; Students → Vacate several at the end of term'],
+      ['Allot, move or vacate', 'A student’s page; Students → Allot several at the start of term, Vacate several at the end'],
       ['Take a room out of service for repairs', 'Occupancy → Rooms out of service'],
       ['See a room’s history and list what it is handed over with', 'Occupancy → click the room'],
       ['Night roll call and the late-entry register', 'Roll call'],
