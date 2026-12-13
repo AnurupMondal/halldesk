@@ -8,6 +8,7 @@ import { parseCsv } from '@/lib/csv'
 import * as hall from '@/lib/hall'
 import { markUpdatesRead } from '@/lib/updates'
 import { makeParentLink, revokeParentLink } from '@/lib/parent'
+import { decideApplication, setApplications } from '@/lib/applications'
 import { MODULES } from '@/lib/modules'
 
 const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
@@ -272,5 +273,19 @@ export async function roomBackAction(cid: string, roomId: string) {
   return attempt(cid, async () => {
     await asMe((db) => hall.setRoomService(db, roomId, null))
     return { ok: 'Back in service.' }
+  })
+}
+
+export async function setApplicationsAction(cid: string, open: boolean) {
+  return attempt(cid, async () => {
+    await asMe((db) => setApplications(db, cid, open))
+    return { ok: open ? 'Applications are open. Share the link.' : 'Applications are closed. The old link no longer works.' }
+  })
+}
+
+export async function decideApplicationAction(cid: string, id: string, admit: boolean, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    await asMe((db) => decideApplication(db, id, admit, text(d, 'note')))
+    return { ok: admit ? 'Admitted. They can sign in now; allot them a room.' : 'Declined. They see your reason.' }
   })
 }

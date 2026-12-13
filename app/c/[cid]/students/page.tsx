@@ -1,3 +1,4 @@
+import { listApplications } from '@/lib/applications'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
@@ -6,7 +7,7 @@ import { ActionForm, FileField, TextField } from '@/components/form'
 import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
 import { listHalls, listRoomRequests, listStudents } from '@/lib/hall'
-import { decideRoomAction, importStudentsAction } from '../actions'
+import { decideApplicationAction, decideRoomAction, importStudentsAction } from '../actions'
 
 export default async function Students({ params, searchParams }: PageProps<'/c/[cid]/students'>) {
   const { cid } = await params
@@ -15,7 +16,10 @@ export default async function Students({ params, searchParams }: PageProps<'/c/[
   const hallId = typeof sp.hall === 'string' && sp.hall ? sp.hall : undefined
   const { isStaff, canAdmit } = await loadCollege(cid)
   if (!isStaff) notFound()
-  const { students, halls, requests } = await asMe(async (db) => ({ students: await listStudents(db, cid, { q, hallId }), halls: await listHalls(db, cid), requests: await listRoomRequests(db, cid) }))
+  const { students, halls, requests, applications } = await asMe(async (db) => ({
+    students: await listStudents(db, cid, { q, hallId }), halls: await listHalls(db, cid), requests: await listRoomRequests(db, cid),
+    applications: await listApplications(db, cid, { pending: true }),
+  }))
 
   return (
     <>
@@ -32,6 +36,30 @@ export default async function Students({ params, searchParams }: PageProps<'/c/[
         <DownloadButton href={`/c/${cid}/students/csv`}>Export CSV</DownloadButton>
         {canAdmit && <GlassButton asChild size="lg"><Link href={`/c/${cid}/students/vacate`}>Vacate several</Link></GlassButton>}
       </form>
+
+      {applications.length > 0 && (
+        <Panel title={`Applications · ${applications.length}`} className="mb-6">
+          {applications.map((a) => (
+            <div key={a.id} className="grid gap-3 border-t border-[var(--rule)] py-4 first:border-t-0 md:grid-cols-[1fr_auto] md:items-start">
+              <div>
+                <span className="font-medium">{a.name}</span>
+                <span className="text-sm text-[var(--muted-ink)]"> · {a.email}{a.contact_number ? ` · ${a.contact_number}` : ''} · {new Date(a.created_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</span>
+                {a.preference && <p className="mt-1 text-[15px]">Would like: {a.preference}</p>}
+                {(a.parent_email || a.permanent_address) && <p className="text-sm text-[var(--muted-ink)]">{[a.parent_email && `Parent ${a.parent_email}`, a.permanent_address].filter(Boolean).join(' · ')}</p>}
+                {a.note && <p className="text-sm text-[var(--muted-ink)]">{a.note}</p>}
+              </div>
+              {canAdmit ? (
+                <div className="flex flex-wrap items-start gap-2">
+                  <ActionForm action={decideApplicationAction.bind(null, cid, a.id, true)} submit="Admit" className="flex gap-2" />
+                  <ActionForm action={decideApplicationAction.bind(null, cid, a.id, false)} submit="Decline" tone="plain" className="flex flex-wrap items-end gap-2">
+                    <TextField label="Why not" name="note" className="w-44" />
+                  </ActionForm>
+                </div>
+              ) : <span className="mono-label">waiting for the hall office</span>}
+            </div>
+          ))}
+        </Panel>
+      )}
 
       {requests.length > 0 && (
         <Panel title="Room change requests" className="mb-6">

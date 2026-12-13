@@ -195,3 +195,30 @@ it('keeps a late-entry register the student and their parent can see', async () 
   await as(admin, (db) => meals.deleteLateEntry(db, id))
   expect(await as(kid, (db) => meals.listLateEntries(db, college))).toHaveLength(0)
 })
+
+it('takes online applications only while open, and admits an applicant linked to their account', async () => {
+  const apps = await import('@/lib/applications')
+  // Better Auth owns the user table; the tests' schema has only the app's tables.
+  await pool.query(`create table if not exists "user" (id text primary key, name text, email text)`)
+  const applicant = { id: 'r-applicant', name: 'Esha', email: 'esha@example.test' }
+  await pool.query(`insert into "user" (id, name, email) values ($1, $2, $3) on conflict do nothing`, [applicant.id, applicant.name, applicant.email])
+  await expect(as(clerk, (db) => apps.setApplications(db, college, true))).rejects.toThrow(/Only the college admin/)
+  const token = (await as(admin, (db) => apps.setApplications(db, college, true)))!
+  expect(token).toMatch(/^[0-9a-f]{64}$/)
+  const form = await as(applicant, (db) => apps.applicationForm(db, token))
+  expect(form).toMatchObject({ college: 'Regression College', already_student: false, application_id: null })
+  const input = { name: 'Esha Verma', phone: '98765 22222', parent_email: 'esha.parent@example.test', address: 'Pune', preference: 'Single room', note: '' }
+  const id = await as(applicant, (db) => apps.applyForHall(db, token, input))
+  await expect(as(applicant, (db) => apps.applyForHall(db, token, input))).rejects.toThrow(/already applied/)
+  expect(await as(applicant, (db) => apps.listApplications(db, college))).toHaveLength(1)
+  expect(await as(cook, (db) => apps.listApplications(db, college))).toHaveLength(0)
+  await expect(as(applicant, (db) => apps.decideApplication(db, id, true, ''))).rejects.toThrow(/Only the admin or a hall clerk/)
+  await expect(as(clerk, (db) => apps.decideApplication(db, id, false, ''))).rejects.toThrow(/Say why/)
+  const sid = (await as(clerk, (db) => apps.decideApplication(db, id, true, 'Welcome')))!
+  const s = (await pool.query(`select name, email, user_id, contact_number from students where id = $1`, [sid])).rows[0]
+  expect(s).toMatchObject({ name: 'Esha Verma', email: 'esha@example.test', user_id: applicant.id, contact_number: '98765 22222' })
+  expect((await pool.query(`select count(*)::int n from memberships where college_id = $1 and user_id = $2 and role = 'student'`, [college, applicant.id])).rows[0].n).toBe(1)
+  expect(await as(applicant, (db) => apps.applicationForm(db, token))).toMatchObject({ already_student: true, status: 'admitted' })
+  await as(admin, (db) => apps.setApplications(db, college, false))
+  await expect(as(applicant, (db) => apps.applyForHall(db, token, input))).rejects.toThrow(/closed/)
+})

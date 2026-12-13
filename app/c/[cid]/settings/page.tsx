@@ -1,3 +1,4 @@
+import { applyToken } from '@/lib/applications'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
@@ -8,7 +9,7 @@ import { asMe, loadCollege } from '@/lib/college'
 import { listHalls, listPeople, ROLE_NAMES, ROLES } from '@/lib/hall'
 import { listMesses } from '@/lib/money'
 import { getRules, MEAL_NAMES, MEALS } from '@/lib/meals'
-import { addRoomsAction, finishSetup, importRoomsAction, inviteAction, removeMemberAction, saveHallAction, saveModules } from '../actions'
+import { setApplicationsAction, addRoomsAction, finishSetup, importRoomsAction, inviteAction, removeMemberAction, saveHallAction, saveModules } from '../actions'
 import { saveChequeLayoutAction, saveMessAction } from '../money-actions'
 import { saveRulesAction } from '../meal-actions'
 
@@ -197,8 +198,8 @@ async function RulesStep({ cid, messOn, leaveOn }: { cid: string; messOn: boolea
 }
 
 async function PeopleStep({ cid, messOn }: { cid: string; messOn: boolean }) {
-  const { members, invites, halls, messes } = await asMe(async (db) => ({
-    ...(await listPeople(db, cid)), halls: await listHalls(db, cid), messes: messOn ? await listMesses(db, cid) : [],
+  const { members, invites, halls, messes, applyAt } = await asMe(async (db) => ({
+    ...(await listPeople(db, cid)), halls: await listHalls(db, cid), messes: messOn ? await listMesses(db, cid) : [], applyAt: await applyToken(db, cid),
   }))
   const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
   return (
@@ -241,6 +242,15 @@ async function PeopleStep({ cid, messOn }: { cid: string; messOn: boolean }) {
           <SelectField label="Hall (for wardens and clerks)" name="hall" options={halls.map((h) => ({ value: h.id, label: h.name }))} placeholder="Choose a hall" />
           {messOn && <SelectField label="Mess (for mess managers)" name="mess" options={messes.map((m) => ({ value: m.id, label: m.name }))} placeholder="Choose a mess" />}
         </ActionForm>
+      </Panel>
+      <Panel title="Online applications" className="md:col-span-2">
+        <p className="mb-4 text-sm text-[var(--muted-ink)]">Let new students apply for a hall seat with a link: they sign in, fill a short form, and you or a hall clerk admit or decline them on the Students page. Closing applications stops the link working.</p>
+        {applyAt ? (
+          <div className="grid gap-3">
+            <CopyLink url={`${origin}/apply/${applyAt}`} />
+            <ActionForm action={setApplicationsAction.bind(null, cid, false)} submit="Close applications" tone="plain" />
+          </div>
+        ) : <ActionForm action={setApplicationsAction.bind(null, cid, true)} submit="Open applications" />}
       </Panel>
     </div>
   )
