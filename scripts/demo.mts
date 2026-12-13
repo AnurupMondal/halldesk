@@ -11,6 +11,7 @@ import * as money from '../lib/money'
 import * as meals from '../lib/meals'
 import * as accounts from '../lib/accounts'
 import * as life from '../lib/life'
+import * as stock from '../lib/stock'
 import { MODULES } from '../lib/modules'
 
 const email = process.argv[2] ?? process.env.DEV_ADMIN_EMAIL
@@ -78,6 +79,19 @@ const ids = await withUser(user.id, 'web', async (db) => {
   await hall.setRoomService(db, n203.id, 'Bathroom tiles being replaced')
   await meals.recordLateEntry(db, students[4].id, new Date(Date.now() - 9 * 3600e3), 'Train was late')
   await meals.takeRoll(db, kaveri, today, [students[6].id])
+  // The store, a furnished room, and emergency details on one record.
+  for (const [name, unit, low, inQty, outQty] of [['Basmati rice', 'kg', 40, 150, 95], ['Toor dal', 'kg', 15, 40, 28], ['Sunflower oil', 'litre', 10, 30, 12], ['Milk', 'litre', 20, 60, 45]] as const) {
+    const item = await stock.addStockItem(db, mess, name, unit, low)
+    await stock.moveStock(db, item, inQty, 'Bill from Sharma Traders', meals.addDays(today, -6))
+    await stock.moveStock(db, item, -outQty, '', meals.addDays(today, -1))
+  }
+  const k101 = (await hall.listRooms(db, college)).find((r) => r.hall_id === kaveri && r.number === '101')!
+  for (const [item, qty, note] of [['Bed with mattress', 2, ''], ['Study table', 2, 'One top scratched'], ['Chair', 2, ''], ['Ceiling fan', 1, ''], ['Room keys', 2, '']] as const) {
+    await hall.addRoomItem(db, k101.id, item, qty, note)
+  }
+  const first = await hall.getStudent(db, college, students[0].id)
+  await hall.updateStudent(db, college, students[0].id, { name: first!.name, contact_number: first!.contact_number ?? '', permanent_address: first!.permanent_address ?? '',
+    parent_email: first!.parent_email ?? '', admission_note_ref: first!.admission_note_ref ?? '', blood_group: 'B+', emergency_contact: 'Rekha Sharma (mother), 98450 12345' })
   return { nilgiri, kaveri, mess, students, guestRoom }
 })
 
@@ -94,6 +108,9 @@ await asSystem(async (c) => {
     values ($1, $2, $3, $4, 'Mrs Lakshmi Sharma', 'Mother', '98450 12345', $5, $6, 1800)`, [college, ids.nilgiri, ids.guestRoom, a.id, meals.addDays(today, 5), meals.addDays(today, 7)])
   await c.query(`insert into expected_visits (college_id, hall_id, student_id, name, phone, on_date, note) values ($1, $2, $3, 'Mr Suresh Patel', '98450 67890', $4, 'Father, bringing books')`,
     [college, b.hall, b.id, today])
+  const fan = (await c.query(`select id from complaints where college_id = $1 and title like 'Ceiling fan%'`, [college])).rows[0].id
+  await c.query(`update complaints set assigned_to = 'Shankar Rao, electrician', status = 'in_progress' where id = $1`, [fan])
+  await c.query(`insert into atrs (complaint_id, college_id, body, status_after) values ($1, $2, 'Assigned to Shankar Rao, electrician', 'in_progress')`, [fan, college])
   await c.query(`insert into notice_acks (notice_id, student_id) select n.id, s.id from notices n, unnest($2::uuid[]) s(id) where n.college_id = $1 and n.needs_ack`,
     [college, ids.students.slice(0, 3).map((x) => x.id)])
 }, user.id)
