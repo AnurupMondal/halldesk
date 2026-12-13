@@ -92,3 +92,10 @@ describe('review fixes', () => {
       await expect(as(kid, (db) => db.query(q))).rejects.toThrow(/permission denied/)
   })
 })
+
+describe('admin and wardens', () => {
+  it('stops the admin making themselves a warden', async () => {
+    const hall = (await pool.query(`select id from halls where college_id = $1 limit 1`, [college])).rows[0].id
+    await expect(as(admin, (db) => db.query(`insert into memberships (college_id, user_id, role, hall_id, name, email) values ($1, $2, 'hall_warden', $3, 'A', 'a@x.test')`, [college, admin.id, hall]))).rejects.toThrow(/row-level security/)
+  })
+})
