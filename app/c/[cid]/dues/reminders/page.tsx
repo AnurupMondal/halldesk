@@ -19,7 +19,7 @@ export default async function Reminders({ params, searchParams }: PageProps<'/c/
     const hall = halls.find((h) => h.id === sp.hall) ?? halls[0]
     if (!hall) return null
     const owing = (await hallDues(db, cid, hall.id)).filter((b) => b.due > 0)
-    const emails = new Map((await listStudents(db, cid)).map((s) => [s.id, s.email as string | null]))
+    const emails = new Map((await listStudents(db, cid, { hallId: hall.id })).map((s) => [s.id, s.email as string | null]))
     return { hall, owing: owing.map((b) => ({ ...b, email: emails.get(b.id) ?? null })) }
   })
   if (!data) notFound()

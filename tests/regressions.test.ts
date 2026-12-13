@@ -386,3 +386,12 @@ it('runs a catering tender: admin only, bids need a rate, award once', async () 
   await expect(as(admin, (db) => td.decideTender(db, t, null))).rejects.toThrow(/already decided/)
   await expect(as(admin, (db) => td.recordBid(db, t, { caterer: 'Late', rate_month: 1 }))).rejects.toThrow(/closed/)
 })
+
+it('flags any student record with the applicant’s email, linked to another account or not', async () => {
+  const apps = await import('@/lib/applications')
+  await pool.query(`insert into "user" (id, name, email) values ('r-mira', 'Mira', 'mira@example.test'), ('r-mira2', 'Mira Two', 'mira2@example.test') on conflict do nothing`)
+  await pool.query(`update colleges set apply_token = 'tok-seven' where id = $1`, [college])
+  const { id } = await as(admin, (db) => hall.admitStudent(db, college, { name: 'Mira', email: 'mira@example.test' }))
+  await pool.query(`update students set user_id = 'r-mira2' where id = $1`, [id])
+  expect((await as({ id: 'r-mira' } as never, (db) => apps.applicationForm(db, 'tok-seven')))!.blocked).toBe('record')
+})

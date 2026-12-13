@@ -6,7 +6,7 @@ import { Empty, PageTitle, Panel, Stat } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
 import { MEAL_NAMES, scorecard, scorecardShare } from '@/lib/meals'
 import { ActionForm, CopyLink } from '@/components/form'
-import { shareScorecardAction, withdrawScorecardAction } from '../../meal-actions'
+import { scorecardCostAction, shareScorecardAction, withdrawScorecardAction } from '../../meal-actions'
 import { monthName, monthStart, today } from '@/lib/money'
 import { MessTabs, pickMess } from '../pick'
 
@@ -77,7 +77,13 @@ export default async function Scorecard({ params, searchParams }: PageProps<'/c/
             <>
               <p className="mb-3 text-[15px]">Shared since {new Date(share.shared_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}. Anyone signed in to HallDesk with this link sees the last twelve months: ratings, meals eaten against expected, and mess complaints. No student names or comments.</p>
               <CopyLink url={`${origin}/scorecard/${share.token}`} />
-              {caterer && <div className="mt-4"><ActionForm action={withdrawScorecardAction.bind(null, cid, mess.id)} submit="Withdraw the link" tone="danger" /></div>}
+              <p className="mt-3 text-sm text-[var(--muted-ink)]">{share.share_cost ? 'It also shows your grocery spend and cost a plate from priced store receipts.' : 'Grocery spend and cost a plate are not shown.'}</p>
+              {caterer && (
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <ActionForm action={scorecardCostAction.bind(null, cid, mess.id, !share.share_cost)} submit={share.share_cost ? 'Stop showing cost a plate' : 'Also show cost a plate'} tone="plain" />
+                  <ActionForm action={withdrawScorecardAction.bind(null, cid, mess.id)} submit="Withdraw the link" tone="danger" />
+                </div>
+              )}
             </>
           ) : (
             <ActionForm action={shareScorecardAction.bind(null, cid, mess.id)} submit="Create a share link">

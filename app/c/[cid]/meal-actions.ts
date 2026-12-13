@@ -128,6 +128,13 @@ export async function reverseExtraAction(cid: string, id: string, _: FormState, 
   }
 }
 
+export async function scorecardCostAction(cid: string, messId: string, on: boolean) {
+  return attempt(cid, async () => {
+    await asMe((db) => meals.setScorecardCost(db, messId, on))
+    return { ok: on ? 'The shared card now shows grocery cost a plate.' : 'The shared card no longer shows cost.' }
+  })
+}
+
 export async function shareScorecardAction(cid: string, messId: string, _: FormState, d: FormData): Promise<FormState> {
   try {
     if (text(d, 'consent') !== 'on') return { error: 'Tick the box to agree to share.' }

@@ -7,13 +7,13 @@ export type Bid = { id: string; caterer: string; contact: string | null; rate_mo
 export type Tender = { id: string; mess_id: string; mess: string; title: string; details: string | null; closes_on: Date; status: 'open' | 'awarded' | 'cancelled'; awarded_bid: string | null; bids: Bid[] }
 
 /** Tenders for the college, newest first, each with its bids cheapest first (by monthly rate, then plate rate). */
-export async function listTenders(db: Db, collegeId: string) {
+export async function listTenders(db: Db, collegeId: string, messId?: string) {
   const { rows } = await db.query(`
     select t.id, t.mess_id, m.name as mess, t.title, t.details, t.closes_on, t.status, t.awarded_bid,
            coalesce((select json_agg(json_build_object('id', b.id, 'caterer', b.caterer, 'contact', b.contact, 'rate_month', b.rate_month::float,
                      'rate_plate', b.rate_plate::float, 'scorecard_url', b.scorecard_url, 'note', b.note, 'received_on', b.received_on)
                      order by b.rate_month nulls last, b.rate_plate nulls last) from bids b where b.tender_id = t.id), '[]') as bids
-    from tenders t join messes m on m.id = t.mess_id where t.college_id = $1 order by t.created_at desc limit 50`, [collegeId])
+    from tenders t join messes m on m.id = t.mess_id where t.college_id = $1 and ($2::uuid is null or t.mess_id = $2) order by t.created_at desc limit 50`, [collegeId, messId ?? null])
   return rows as Tender[]
 }
 

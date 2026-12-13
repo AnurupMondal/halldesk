@@ -20,7 +20,7 @@ export default async function Tenders({ params, searchParams }: PageProps<'/c/[c
   const { mess } = await pickMess(cid, sp.mess)
   if (!mess) notFound()
   const canRun = has('admin')
-  const tenders = (await asMe((db) => listTenders(db, cid))).filter((t) => t.mess_id === mess.id)
+  const tenders = await asMe((db) => listTenders(db, cid, mess.id))
 
   return (
     <>

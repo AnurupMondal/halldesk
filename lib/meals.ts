@@ -219,8 +219,13 @@ export async function scorecard(db: Db, messId: string, month: string) {
 
 /** The caterer's share link for this mess, if they have shared its scorecards. */
 export async function scorecardShare(db: Db, messId: string) {
-  const { rows } = await db.query(`select token, shared_at from scorecard_shares where mess_id = $1 and withdrawn_at is null`, [messId])
-  return (rows[0] ?? null) as { token: string; shared_at: Date } | null
+  const { rows } = await db.query(`select token, shared_at, share_cost from scorecard_shares where mess_id = $1 and withdrawn_at is null`, [messId])
+  return (rows[0] ?? null) as { token: string; shared_at: Date; share_cost: boolean } | null
+}
+
+/** Whether the shared scorecard also shows grocery spend and cost a plate. */
+export async function setScorecardCost(db: Db, messId: string, on: boolean) {
+  await call(db.query(`select app.set_scorecard_cost($1, $2)`, [messId, on]))
 }
 
 export async function shareScorecard(db: Db, messId: string) {

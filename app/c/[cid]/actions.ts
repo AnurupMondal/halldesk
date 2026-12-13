@@ -234,8 +234,18 @@ export async function allotManyAction(cid: string, _: FormState, d: FormData) {
   return attempt(cid, async () => {
     const pairs = [...d.keys()].filter((k) => k.startsWith('allot_')).map((k) => ({ sid: k.slice(6), room: text(d, `room_${k.slice(6)}`) }))
     if (!pairs.length) return { error: 'Tick at least one student' }
-    await asMe(async (db) => { for (const p of pairs) await hall.allotRoom(db, p.sid, p.room) })  // all or none: one transaction
-    return { ok: `Allotted ${pairs.length} ${pairs.length === 1 ? 'student' : 'students'}.` }
+    // The form may be stale: anyone given a room since it was opened is left where they are.
+    const skipped = await asMe(async (db) => {
+      const housed: string[] = []
+      for (const p of pairs) {  // all or none: one transaction
+        const { rows } = await db.query(`select s.name from students s join allotments a on a.student_id = s.id and a.end_date is null where s.id = $1`, [p.sid])
+        if (rows[0]) housed.push(rows[0].name)
+        else await hall.allotRoom(db, p.sid, p.room)
+      }
+      return housed
+    })
+    const done = pairs.length - skipped.length
+    return { ok: `Allotted ${done} ${done === 1 ? 'student' : 'students'}.${skipped.length ? ` Left alone, as they already have a room: ${skipped.join(', ')}.` : ''}` }
   })
 }
 

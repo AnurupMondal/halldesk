@@ -223,6 +223,10 @@ describe('caterer scorecard', () => {
     // A priced grocery receipt last month shows on the shared card.
     await pool.query(`insert into stock_items (college_id, mess_id, name, unit) values ($1, $2, 'Rice', 'kg')`, [college, mess])
     await pool.query(`insert into stock_moves (college_id, item_id, qty, amount, on_date, created_by) select $1, id, 10, 1100, $3, 'x' from stock_items where mess_id = $2`, [college, mess, lm(5)])
+    // Cost stays private until the mess manager opts in.
+    expect((await as(outsider, (db) => meals.sharedScorecard(db, token))).find((m) => m.month === lastMonth)?.grocery).toBeNull()
+    await expect(as(admin, (db) => meals.setScorecardCost(db, mess, true))).rejects.toThrow(/mess manager/)
+    await as(cook, (db) => meals.setScorecardCost(db, mess, true))
     const seen = await as(outsider, (db) => meals.sharedScorecard(db, token))
     expect(seen.find((m) => m.month === lastMonth)).toMatchObject({ mess: 'Central Mess', rated: 1, avg_stars: 4, grocery: 1100 })
     expect(await as(outsider, (db) => meals.sharedScorecard(db, 'wrong'))).toEqual([])

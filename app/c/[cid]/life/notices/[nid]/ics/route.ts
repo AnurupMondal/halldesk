@@ -1,7 +1,7 @@
 import { asMe, isUuid, loadCollege } from '@/lib/college'
 
 // iCalendar text: escape \ ; , and newlines (RFC 5545 3.3.11).
-const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 // shortcut: folds at 70 characters, not 75 octets, so long non-ASCII lines may exceed the limit; calendar apps accept that.
 const fold = (line: string) => line.match(/.{1,70}/gu)!.join('\r\n ')
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
