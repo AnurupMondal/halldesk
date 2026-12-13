@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { pool, withUser } from '@/lib/db'
 import { migrate } from '@/lib/migrate'
+import { MODULES } from '@/lib/modules'
 import * as hall from '@/lib/hall'
 import * as money from '@/lib/money'
 import * as meals from '@/lib/meals'
@@ -26,8 +27,8 @@ beforeAll(async () => {
   await pool.query('drop schema if exists public cascade; drop schema if exists app cascade; create schema public;')
   await migrate(pool)
   college = await hall.createCollege(admin, 'Meals College')
+  await withUser(admin.id, 'web', (db) => hall.updateCollege(db, college, { modules: MODULES.map((x) => x.key) }))  // every module on
   await as(admin, async (db) => {
-    await hall.updateCollege(db, college, { modules: ['mess', 'leave'] })
     mess = await money.saveMess(db, college, { name: 'Central Mess', monthly_rate: 3100, payee_name: 'Kumar Caterers' })
     nilgiri = await hall.saveHall(db, college, { name: 'Nilgiri', rent_single: 4000, rent_twin: 3000, amenity_charge: 600, mess_id: mess })
     await hall.addRooms(db, college, nilgiri, '101', 'twin')

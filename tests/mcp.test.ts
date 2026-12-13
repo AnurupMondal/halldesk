@@ -97,3 +97,10 @@ it('refuses dates that do not exist, in words', async () => {
   expect(r.data).toMatch(/real date/)
   expect(r.data).not.toMatch(/out of range/)
 })
+
+it('takes no new records for a switched-off module, by any route', async () => {
+  const { postNotice } = await import('@/lib/life')
+  await expect(withUser(admin.id, 'web', (db) => postNotice(db, college, { title: 'Water cut on Sunday' }))).rejects.toThrow(/hall life module is switched off/)
+  const viaAgent = await tool(admin.id, 'post_notice', { college_id: college, title: 'Water cut on Sunday' })
+  expect(viaAgent).toMatchObject({ error: true, data: expect.stringMatching(/switched off/) })
+})
