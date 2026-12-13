@@ -39,6 +39,7 @@ export default async function Students({ params, searchParams }: PageProps<'/c/[
 
       {applications.length > 0 && (
         <Panel title={`Applications · ${applications.length}`} className="mb-6">
+          <p className="mb-2 text-sm text-[var(--muted-ink)]">The app does not yet confirm that an applicant owns the email they signed up with. Check their college ID or admission letter before admitting.</p>
           {applications.map((a) => (
             <div key={a.id} className="grid gap-3 border-t border-[var(--rule)] py-4 first:border-t-0 md:grid-cols-[1fr_auto] md:items-start">
               <div>

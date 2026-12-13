@@ -164,3 +164,12 @@ describe('after a student moves hall', () => {
     await expect(as(clerk, (db) => life.arriveExpected(db, e))).rejects.toThrow(/cancelled/)
   })
 })
+
+it('keeps expected visitors when a student moves to another room in the same hall', async () => {
+  const t = (await pool.query(`select app.today()::text d`)).rows[0].d as string
+  const e = await as(kid2, (db) => life.expectVisitor(db, college, { name: 'Mr Sen', phone: '', on: t, note: '' }))
+  await pool.query(`insert into rooms (college_id, hall_id, number, type) values ($1, $2, '102', 'single')`, [college, nilgiri])
+  const r102 = (await pool.query(`select id from rooms where number = '102'`)).rows[0].id
+  await as(admin, (db) => hall.allotRoom(db, bina, r102))
+  await as(clerk, (db) => life.arriveExpected(db, e))
+})

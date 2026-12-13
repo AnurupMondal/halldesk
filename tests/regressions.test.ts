@@ -276,3 +276,22 @@ it('keeps room items to the hall office and the students living in the room', as
   expect(await as({ id: 'r-stranger' } as never, (db) => hall.listRoomItems(db, room))).toEqual([])
   await expect(as({ id: 'r-stranger' } as never, (db) => hall.removeRoomItem(db, item))).rejects.toThrow(/warden or clerk/)
 })
+
+it('limits applications, keeps applicants from deciding their own, and drops contact details on decline', async () => {
+  const apps = await import('@/lib/applications')
+  await pool.query(`insert into "user" (id, name, email) values ('r-appl', 'Ira', 'ira@example.test') on conflict do nothing`)
+  await pool.query(`update colleges set apply_token = 'tok-five' where id = $1`, [college])
+  const ira = { id: 'r-appl' } as never
+  const send = () => as(ira, (db) => apps.applyForHall(db, 'tok-five', { name: 'Ira', phone: '98765 43210', parent_email: '', address: 'Pune', preference: '', note: '' }))
+  for (let i = 0; i < 3; i++) { const id = await send(); if (i < 2) await as(ira, (db) => apps.withdrawApplication(db, id)) }
+  await expect(send()).rejects.toThrow(/three times this week/)
+  const pending = (await pool.query(`select id from applications where user_id = 'r-appl' and status = 'pending'`)).rows[0].id
+  // Made a clerk after applying: may not decide it, and the admission is refused.
+  await pool.query(`insert into memberships (college_id, user_id, role, name, hall_id) select $1, 'r-appl', 'hall_clerk', 'Ira', id from halls where college_id = $1 and name = 'Other'`, [college])
+  await expect(as(ira, (db) => apps.decideApplication(db, pending, true, ''))).rejects.toThrow(/your own/)
+  await expect(as(admin, (db) => apps.decideApplication(db, pending, true, ''))).rejects.toThrow(/works at the college/)
+  await as(admin, (db) => apps.decideApplication(db, pending, false, 'Staff cannot live in'))
+  const row = (await pool.query(`select contact_number, permanent_address, decision_note from applications where id = $1`, [pending])).rows[0]
+  expect(row).toEqual({ contact_number: null, permanent_address: null, decision_note: 'Staff cannot live in' })
+  await pool.query(`delete from memberships where user_id = 'r-appl'`)
+})

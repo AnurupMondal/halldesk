@@ -11,7 +11,7 @@ import { applyAction, withdrawApplicationAction } from './actions'
 
 export const metadata: Metadata = { title: 'HallDesk · apply for a hall seat', robots: { index: false, follow: false } }
 
-// An applicant opens the link the college shared. Signing in first means the email is theirs.
+// An applicant opens the link the college shared and signs in; the office checks their ID before admitting (emails are not verified yet).
 export default async function Apply({ params }: PageProps<'/apply/[token]'>) {
   const { token } = await params
   const user = await requireUser(`/apply/${token}`)
