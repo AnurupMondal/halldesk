@@ -5,10 +5,10 @@ export const MODULES = [
   { key: 'mess', name: 'Mess', description: 'Weekly menu, skipping meals, QR scan at the counter, headcount, ratings and the monthly mess bill.', ready: true, requires: [] },
   { key: 'leave', name: 'Leave and gate pass', description: 'Leave with parent and warden approval; meals skipped and rebate credited automatically.', ready: true, requires: [] },
   { key: 'complaints', name: 'Complaints', description: 'Repairs and staff complaints at any hour, with Action Taken Reports.', ready: true, requires: [] },
-  { key: 'payroll', name: 'Staff and payroll', description: 'Daily-wage staff, leave days, monthly payroll and salary cheques.', ready: false, requires: [] },
-  { key: 'grants', name: 'Grants and expenses', description: 'Annual grant split among halls, spending and petty expenses.', ready: false, requires: [] },
+  { key: 'payroll', name: 'Staff and payroll', description: 'Daily-wage staff, leave days, monthly payroll and salary cheques.', ready: true, requires: [] },
+  { key: 'grants', name: 'Grants and expenses', description: 'Annual grant split among halls, spending and petty expenses.', ready: true, requires: [] },
   { key: 'payouts', name: 'Mess manager payouts', description: 'Mess charges collected per hall, collection sheet and cheque.', ready: true, requires: ['charges', 'mess'] },
-  { key: 'reports', name: 'Reports', description: 'Live statements per hall and the annual statement for audit.', ready: false, requires: ['charges'] },
+  { key: 'reports', name: 'Reports', description: 'Live statements per hall and the annual statement for audit.', ready: true, requires: ['charges'] },
   { key: 'scorecard', name: 'Caterer scorecard', description: 'Monthly ratings, complaints and scan counts per mess.', ready: false, requires: ['mess', 'complaints'] },
   { key: 'hall_life', name: 'Hall life', description: 'Notices, visitor log, elections, events, lost and found.', ready: false, requires: [] },
 ] as const

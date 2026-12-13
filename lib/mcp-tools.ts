@@ -7,6 +7,7 @@ import * as hall from './hall'
 import * as money from './money'
 import * as meals from './meals'
 import * as complaints from './complaints'
+import * as accounts from './accounts'
 import { isUuid } from './college'
 
 const id = (what: string) => z.string().refine(isUuid, `${what} must be an id from another tool`).describe(`${what} id`)
@@ -163,6 +164,25 @@ export function buildServer(userId: string) {
   tool('post_atr', 'Post an action taken report on a complaint and set its status (hall warden; mess manager for mess complaints).',
     z.object({ college_id: college, complaint_id: id('Complaint'), body: z.string().min(1), status: z.enum(['open', 'in_progress', 'closed']) }),
     async ({ college_id, complaint_id, body, status }, db) => { await needs(db, college_id, 'complaints'); return { atr_id: await complaints.postAtr(db, complaint_id, body, status) } })
+
+  // Staff, payroll, grants and statements. Preparing and approving payroll stay in the web app,
+  // where the two sign-offs are seen by people.
+  const fy = z.string().regex(/^\d{4}(-\d{2})?$/, "Use the financial year label, e.g. '2026-27'").describe("Financial year, e.g. '2026-27'")
+  tool('list_staff', 'Hall staff with daily pay and leave days in a month.', z.object({ college_id: college, month }),
+    async ({ college_id, month: m }, db) => { await needs(db, college_id, 'payroll'); return accounts.listStaff(db, college_id, `${m}-01`) })
+  tool('payroll_preview', 'What each staff member would be paid for a month: daily pay × (days employed − leave days).', z.object({ college_id: college, month }),
+    async ({ college_id, month: m }, db) => { await needs(db, college_id, 'payroll'); return accounts.payrollPreview(db, college_id, `${m}-01`) })
+  tool('list_payrolls', 'Prepared payrolls and who prepared and approved each.', z.object({ college_id: college }),
+    async ({ college_id }, db) => { await needs(db, college_id, 'payroll'); return accounts.listPayrolls(db, college_id) })
+  tool('grant_summary', 'Grant received for a financial year, each hall’s share and what it has spent.', z.object({ college_id: college, fy }),
+    async ({ college_id, fy: y }, db) => { await needs(db, college_id, 'grants'); return accounts.grantYear(db, college_id, y) })
+  tool('list_expenses', 'Spending recorded for a financial year, newest first.', z.object({ college_id: college, fy, hall_id: id('Hall').optional() }),
+    async ({ college_id, fy: y, hall_id }, db) => { await needs(db, college_id, 'grants'); return accounts.listExpenses(db, college_id, y, hall_id) })
+  tool('record_expense', 'Record money a hall spent (hall warden, hall clerk or admin). Attach the bill in the web app.',
+    z.object({ college_id: college, hall_id: id('Hall'), spent_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), category: z.enum(['repair', 'newspaper', 'magazine', 'supplies', 'electricity', 'other']), amount: z.number().positive(), description: z.string().min(1) }),
+    async ({ college_id, ...e }, db) => { await needs(db, college_id, 'grants'); return { expense_id: await accounts.recordExpense(db, e) } })
+  tool('hall_statement', 'Statement of accounts for one hall and financial year: money in, money out and the balance.', z.object({ college_id: college, hall_id: id('Hall'), fy }),
+    async ({ college_id, hall_id, fy: y }, db) => { await needs(db, college_id, 'reports'); return accounts.hallStatement(db, hall_id, y) })
 
   return server
 }

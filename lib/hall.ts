@@ -263,6 +263,8 @@ export function friendly(e: unknown): Error {
     if (err.constraint === 'one_bill_run') return new Error('This month’s bill has already been run for this hall')
     if (err.constraint === 'one_mess_bill') return new Error('This month’s mess bill has already been finalised')
     if (err.constraint === 'one_payout') return new Error('This month’s payout has already been prepared')
+    if (err.constraint === 'one_payroll') return new Error('This month’s payroll has already been prepared')
+    if (err.constraint === 'staff_leave_pkey') return new Error('That day is already marked as leave')
     if (err.constraint === 'payment_reversals_pkey') return new Error('This payment has already been reversed')
     return new Error('That already exists')
   }

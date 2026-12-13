@@ -17,7 +17,7 @@ export function TopBar({ user, title, children }: { user: { name: string; email:
       </div>
       {children && (
         // One row of its own, so each module's link fits; it scrolls sideways on a phone.
-        <nav className="mx-auto -mt-2 flex max-w-6xl items-center gap-1 overflow-x-auto px-4 pb-2 text-sm [scrollbar-width:none]">{children}</nav>
+        <nav className="mx-auto -mt-2 flex max-w-6xl flex-nowrap items-center gap-1 overflow-x-auto px-4 pb-2 text-sm [scrollbar-width:none] md:flex-wrap md:overflow-visible">{children}</nav>
       )}
     </header>
   )
