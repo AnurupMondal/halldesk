@@ -6,6 +6,16 @@ connect an AI agent that acts as them.
 
 The design is in [docs/superpowers/specs/2026-12-13-hall-management-design.md](docs/superpowers/specs/2026-12-13-hall-management-design.md).
 
+## Screenshots
+
+| Admin overview | Dark mode |
+|---|---|
+| ![Admin overview](docs/screenshots/admin-dashboard.png) | ![Admin overview in dark mode](docs/screenshots/admin-dashboard-dark.png) |
+| **Student meals** | **Mess screen at the entrance** |
+| ![Student meals](docs/screenshots/student-meals.png) | ![Mess screen](docs/screenshots/admin-mess-screen-one.png) |
+
+All 67 screenshots, admin and student: [docs/screenshots](docs/screenshots/README.md).
+
 ## Run it locally
 
 You need Node 22 or later. Postgres comes from npm; nothing else to install.
