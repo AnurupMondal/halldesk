@@ -7,6 +7,8 @@ import { listStudents, occupancy, ROLE_NAMES } from '@/lib/hall'
 import { MODULES } from '@/lib/modules'
 import { DuesPanel } from '@/components/dues-panel'
 import { listMesses, listPayments, studentDues } from '@/lib/money'
+import { listComplaints, STATUSES } from '@/lib/complaints'
+import { listNotices } from '@/lib/life'
 
 export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
   const { cid } = await params
@@ -35,10 +37,14 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
   }
 
   if (!isStaff) {
-    const { me, dues, payments } = await asMe(async (db) => {
+    const { me, dues, payments, notices, complaints } = await asMe(async (db) => {
       const [me] = await listStudents(db, cid)
       const money = me && on('charges') ? { dues: await studentDues(db, me.id), payments: await listPayments(db, me.id) } : { dues: null, payments: [] }
-      return { me, ...money }
+      return {
+        me, ...money,
+        notices: on('hall_life') ? (await listNotices(db, cid)).slice(0, 4) : [],
+        complaints: on('complaints') ? await listComplaints(db, cid, { status: 'active' }) : [],
+      }
     })
     return (
       <>
@@ -46,15 +52,36 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
         {dues && <div className="mb-6 grid max-w-4xl"><DuesPanel cid={cid} months={dues.months} due={dues.due} payments={payments}>
           {dues.due > 0 && <p className="text-sm text-[var(--muted-ink)]">Pay at the hall office by cash, cheque or bank transfer; you get a numbered receipt here. Online payment is coming.</p>}
         </DuesPanel></div>}
-        <Panel title="Your room" className="max-w-xl">
-          {me?.room ? (
-            <>
-              <Fact label="Hall">{me.hall}</Fact>
-              <Fact label="Room">{me.room}</Fact>
-              <div className="mt-4"><GlassButton asChild size="md"><Link href={`/c/${cid}/students/${me.id}/letter`}>Allotment letter</Link></GlassButton></div>
-            </>
-          ) : <Empty>You have not been allotted a room yet. The hall office will do this.</Empty>}
-        </Panel>
+        <div className="grid max-w-4xl gap-6 md:grid-cols-2">
+          <Panel title="Your room">
+            {me?.room ? (
+              <>
+                <Fact label="Hall">{me.hall}</Fact>
+                <Fact label="Room">{me.room}</Fact>
+                <div className="mt-4"><GlassButton asChild size="md"><Link href={`/c/${cid}/students/${me.id}/letter`}>Allotment letter</Link></GlassButton></div>
+              </>
+            ) : <Empty>You have not been allotted a room yet. The hall office will do this.</Empty>}
+          </Panel>
+          {on('hall_life') && (
+            <Panel title="Notices">
+              {notices.length ? notices.map((n) => (
+                <Link key={n.id} href={`/c/${cid}/life`} className="block border-t border-[var(--rule)] py-2 text-[15px] first:border-t-0 hover:text-[var(--accent-ink)]">
+                  {n.title}{n.event_at && <span className="block text-xs text-[var(--muted-ink)]">{new Date(n.event_at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}{n.place ? ` · ${n.place}` : ''}</span>}
+                </Link>
+              )) : <Empty>Nothing new.</Empty>}
+            </Panel>
+          )}
+          {on('complaints') && (
+            <Panel title="Your complaints">
+              {complaints.length ? complaints.map((c) => (
+                <Link key={c.id} href={`/c/${cid}/complaints/${c.id}`} className="flex justify-between gap-3 border-t border-[var(--rule)] py-2 text-[15px] first:border-t-0 hover:text-[var(--accent-ink)]">
+                  <span>{c.title}</span><span className="mono-label shrink-0">{STATUSES[c.status]}</span>
+                </Link>
+              )) : <Empty>None open.</Empty>}
+              <div className="mt-3"><Link href={`/c/${cid}/complaints`} className="text-sm text-[var(--accent-ink)]">File a complaint →</Link></div>
+            </Panel>
+          )}
+        </div>
       </>
     )
   }

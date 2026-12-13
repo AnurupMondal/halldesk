@@ -35,7 +35,7 @@ export function Fact({ label, children }: { label: string; children: ReactNode }
 
 export function Panel({ title, children, className = '' }: { title?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-3xl border border-[var(--rule)] bg-white/75 p-6 ${className}`}>
+    <section className={`min-w-0 rounded-3xl border border-[var(--rule)] bg-white/75 p-5 sm:p-6 ${className}`}>
       {title && <h2 className="mb-4 text-lg font-semibold tracking-tight">{title}</h2>}
       {children}
     </section>

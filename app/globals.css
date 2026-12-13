@@ -154,3 +154,7 @@ body {
   .no-print { display: none !important; }
   body { background: #fff; }
 }
+/* On a phone, a wide table scrolls inside its panel instead of widening the page. */
+@media (max-width: 640px) {
+  main section table { display: block; overflow-x: auto; white-space: nowrap; }
+}
