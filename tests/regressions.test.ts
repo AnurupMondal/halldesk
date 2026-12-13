@@ -444,3 +444,29 @@ it('records room inspections: hall staff write, the room’s residents read, oth
   expect((await as(kid, (db) => hall.listInspections(db, rm.room_id))).map((i) => [i.score, i.note])).toEqual([[4, 'Tidy']])
   expect(await as(cook, (db) => hall.listInspections(db, rm.room_id))).toEqual([])
 })
+
+it('refuses a facility slot past closing that wraps midnight, and cancels bookings on leaving the hall', async () => {
+  const fa = await import('@/lib/facilities')
+  const rm = (await pool.query(`select room_id, hall_id from allotments where student_id = $1 and end_date is null`, [anil])).rows[0]
+  const tomorrow = (await pool.query(`select (app.today() + 1)::text d`)).rows[0].d as string
+  const gym = await as(admin, (db) => fa.addFacility(db, rm.hall_id, 'Gym', '06:00', '22:00', 60))
+  await expect(as(kid, (db) => fa.bookFacility(db, gym, tomorrow, '23:00'))).rejects.toThrow(/not one of the slots/)
+  await as(kid, (db) => fa.bookFacility(db, gym, tomorrow, '21:00'))
+  // Moving to a room in another hall cancels it; has_room tells staff the student is housed.
+  const free = (await pool.query(`select r.id from rooms r where r.college_id = $1 and r.hall_id <> $2 and not exists (select 1 from allotments a where a.room_id = r.id and a.end_date is null) limit 1`, [college, rm.hall_id])).rows[0].id
+  await as(admin, (db) => hall.allotRoom(db, anil, free))
+  expect((await as(clerk, (db) => db.query(`select app.has_room($1) as yes`, [anil]))).rows[0].yes).toBe(true)
+  expect((await pool.query(`select count(*)::int n from facility_bookings where facility_id = $1 and cancelled_at is null`, [gym])).rows[0].n).toBe(0)
+  await as(admin, (db) => hall.allotRoom(db, anil, rm.room_id))
+})
+
+it('logs parcels at the hall desk: staff of the hall log and hand over, the student sees their own', async () => {
+  const pc = await import('@/lib/parcels')
+  const p = await as(admin, (db) => pc.logParcel(db, anil, 'India Post', 'Small box'))
+  await expect(as(kid, (db) => pc.logParcel(db, anil, 'Me', ''))).rejects.toThrow(/warden or clerk/)
+  expect((await as(kid, (db) => pc.listParcels(db, college))).map((x) => [x.carrier, x.collected_at])).toEqual([['India Post', null]])
+  expect(await as(cook, (db) => pc.listParcels(db, college))).toEqual([])
+  await expect(as(kid, (db) => pc.handOverParcel(db, p))).rejects.toThrow(/warden or clerk/)
+  await as(admin, (db) => pc.handOverParcel(db, p))
+  await expect(as(admin, (db) => pc.handOverParcel(db, p))).rejects.toThrow(/already handed over/)
+})

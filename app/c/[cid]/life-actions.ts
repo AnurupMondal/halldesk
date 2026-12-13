@@ -7,6 +7,7 @@ import { asMe, loadCollege } from '@/lib/college'
 import * as hall from '@/lib/hall'
 import * as life from '@/lib/life'
 import * as facilities from '@/lib/facilities'
+import * as parcels from '@/lib/parcels'
 
 const text = (d: FormData, k: string) => String(d.get(k) ?? '').trim()
 // A datetime-local field has no zone; every college is in India.
@@ -163,4 +164,14 @@ export const bookFacilityAction = async (cid: string, id: string, day: string, s
 export const cancelFacilityBookingAction = async (cid: string, id: string) => attempt(cid, async () => {
   await asMe((db) => facilities.cancelBooking(db, id))
   return { ok: 'Cancelled.' }
+})
+export const logParcelAction = async (cid: string, _: FormState, d: FormData) => attempt(cid, async () => {
+  await facilityGuard(cid)
+  if (!text(d, 'student_id')) return { error: 'Choose whose parcel it is' }
+  await asMe((db) => parcels.logParcel(db, text(d, 'student_id'), text(d, 'carrier'), text(d, 'note')))
+  return { ok: 'Logged. The student sees it waiting.' }
+})
+export const handOverParcelAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await asMe((db) => parcels.handOverParcel(db, id))
+  return { ok: 'Handed over.' }
 })

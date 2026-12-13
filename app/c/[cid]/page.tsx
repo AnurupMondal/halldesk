@@ -42,16 +42,17 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
   }
 
   if (!isStaff) {
-    const { me, dues, payments, notices, complaints, request, items, inspected } = await asMe(async (db) => {
+    const { me, dues, payments, notices, complaints, request, items, inspected, parcelsWaiting } = await asMe(async (db) => {
       const [listed] = await listStudents(db, cid)
       const full = listed && await getStudent(db, cid, listed.id)
       const me = listed && { ...listed, address: full?.permanent_address ?? '', parent_email: full?.parent_email ?? null, parentLink: await parentLink(db, listed.id) }
       const money = me && on('charges') ? { dues: await studentDues(db, me.id), payments: await listPayments(db, me.id) } : { dues: null, payments: [] }
       // RLS shows a student only the items of the room they live in now.
+      const parcelsWaiting = me ? (await db.query(`select count(*)::int n from parcels where student_id = $1 and collected_at is null`, [me.id])).rows[0].n as number : 0
       const inspected = me ? (await db.query(`select i.on_date::text, i.score, i.note from room_inspections i join allotments a on a.room_id = i.room_id and a.end_date is null where a.student_id = $1 order by i.on_date desc, i.created_at desc limit 1`, [me.id])).rows[0] as { on_date: string; score: number; note: string | null } | undefined : undefined
       const items = me ? (await db.query(`select i.item, i.qty, i.note from room_items i join allotments a on a.room_id = i.room_id and a.end_date is null where a.student_id = $1 order by i.created_at`, [me.id])).rows as { item: string; qty: number; note: string | null }[] : []
       return {
-        me, ...money, items, inspected,
+        me, ...money, items, inspected, parcelsWaiting,
         // Notices waiting for this student's confirmation come first, then the latest few.
         notices: on('hall_life') ? (await listNotices(db, cid)).map((n) => ({ ...n, confirm: n.needs_ack && !n.acked })).sort((a, b) => Number(b.confirm) - Number(a.confirm)).filter((n, i) => n.confirm || i < 4) : [],
         complaints: on('complaints') ? await listComplaints(db, cid, { status: 'active' }) : [],
@@ -72,6 +73,9 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
                 <Fact label="Room">{me.room}</Fact>
                 {items.length > 0 && (
                   <Fact label="Handed over with">{items.map((i) => `${i.qty > 1 ? `${i.qty} × ` : ''}${i.item}${i.note ? ` (${i.note})` : ''}`).join(', ')}</Fact>
+                )}
+                {parcelsWaiting > 0 && (
+                  <Fact label="At the hall desk"><Link href={`/c/${cid}/life/parcels`} className="text-[var(--accent-ink)]">{parcelsWaiting} {parcelsWaiting === 1 ? 'parcel' : 'parcels'} waiting for you</Link></Fact>
                 )}
                 {inspected && (
                   <Fact label="Last inspection">{new Date(`${inspected.on_date}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}: {inspected.score}/5, {SCORES[inspected.score]}{inspected.note ? ` · ${inspected.note}` : ''}</Fact>

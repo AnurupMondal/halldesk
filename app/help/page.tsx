@@ -61,6 +61,7 @@ const ROLES: { title: string; who: string; items: [string, string][] }[] = [
       ['Statements for audit', 'Reports'],
       ['Run a catering tender and compare bids', 'Mess → Tenders'],
       ['Book the common room or a court', 'Hall life → Facilities'],
+      ['Log a parcel or see one waiting for you', 'Hall life → Parcels'],
       ['Plan water tank cleaning, fire checks and other upkeep', 'Occupancy → Preventive upkeep'],
       ['Record a room inspection on your rounds', 'Occupancy → the room'],
       ['A month in each hall for the wardens’ meeting', 'Reports → Month in the halls'],
