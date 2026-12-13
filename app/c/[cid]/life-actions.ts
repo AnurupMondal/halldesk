@@ -1,0 +1,76 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import type { FormState } from '@/components/form'
+import { asMe } from '@/lib/college'
+import * as hall from '@/lib/hall'
+import * as life from '@/lib/life'
+
+const text = (d: FormData, k: string) => String(d.get(k) ?? '').trim()
+// A datetime-local field has no zone; every college is in India.
+const ist = (v: string) => (v ? `${v}:00+05:30` : '')
+
+async function attempt(cid: string, fn: () => Promise<FormState>): Promise<FormState> {
+  try {
+    const result = await fn()
+    revalidatePath(`/c/${cid}/life`, 'layout')
+    return result
+  } catch (e) {
+    return { error: hall.friendly(e).message }
+  }
+}
+
+export const postNoticeAction = async (cid: string, _: FormState, d: FormData) => attempt(cid, async () => {
+  const where = text(d, 'hall_id')
+  await asMe((db) => life.postNotice(db, cid, { hall_id: where === 'all' ? null : where, title: text(d, 'title'), body: text(d, 'body'),
+    event_at: ist(text(d, 'event_at')) || null, place: text(d, 'place'), pinned: d.get('pinned') === 'on', expires_on: text(d, 'expires_on') || null }))
+  return { ok: 'Posted.' }
+})
+export const removeNoticeAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await asMe((db) => life.removeNotice(db, id)); return { ok: 'Taken down.' }
+})
+
+export const postLostAction = async (cid: string, _: FormState, d: FormData) => attempt(cid, async () => {
+  const photo = d.get('photo')
+  let buf: Buffer | undefined, type: string | undefined
+  if (photo instanceof File && photo.size) {
+    if (photo.size > 2 * 1024 * 1024) return { error: 'The photo must be 2 MB or smaller' }
+    buf = Buffer.from(await photo.arrayBuffer()); type = photo.type
+  }
+  await asMe((db) => life.postLostFound(db, cid, { kind: text(d, 'kind'), title: text(d, 'title'), details: text(d, 'details'), place: text(d, 'place'), photo: buf, photo_type: type }))
+  return { ok: 'Posted.' }
+})
+export const resolveLostAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await asMe((db) => life.resolveLostFound(db, id)); return { ok: 'Marked returned.' }
+})
+
+export const logVisitAction = async (cid: string, _: FormState, d: FormData) => attempt(cid, async () => {
+  await asMe((db) => life.logVisit(db, cid, { hall_id: text(d, 'hall_id'), name: text(d, 'name'), phone: text(d, 'phone'), student_id: ['', 'none'].includes(text(d, 'student_id')) ? null : text(d, 'student_id'), purpose: text(d, 'purpose') }))
+  return { ok: `${text(d, 'name')} signed in.` }
+})
+export const signOutVisitAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await asMe((db) => life.signOutVisit(db, id)); return { ok: 'Signed out.' }
+})
+
+export async function createElectionAction(cid: string, _: FormState, d: FormData): Promise<FormState> {
+  let id: string
+  try {
+    const scope = text(d, 'scope')
+    id = await asMe((db) => life.createElection(db, cid, {
+      hall_id: scope.startsWith('hall:') ? scope.slice(5) : null, mess_id: scope.startsWith('mess:') ? scope.slice(5) : null,
+      title: text(d, 'title'), opens_at: ist(text(d, 'opens_at')), closes_at: ist(text(d, 'closes_at')),
+    }))
+  } catch (e) {
+    return { error: hall.friendly(e).message }
+  }
+  revalidatePath(`/c/${cid}/life`, 'layout')
+  redirect(`/c/${cid}/life/elections/${id}`)
+}
+export const addCandidateAction = async (cid: string, electionId: string, _: FormState, d: FormData) => attempt(cid, async () => {
+  await asMe((db) => life.addCandidate(db, electionId, text(d, 'post'), text(d, 'student_id'), text(d, 'statement')))
+  return { ok: 'Candidate added.' }
+})
+export const voteAction = async (cid: string, candidateId: string) => attempt(cid, async () => {
+  await asMe((db) => life.castVote(db, candidateId)); return { ok: 'Vote cast. Nobody can see whom you voted for.' }
+})

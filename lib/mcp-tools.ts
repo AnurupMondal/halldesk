@@ -8,6 +8,7 @@ import * as money from './money'
 import * as meals from './meals'
 import * as complaints from './complaints'
 import * as accounts from './accounts'
+import * as life from './life'
 import { isUuid } from './college'
 
 const id = (what: string) => z.string().refine(isUuid, `${what} must be an id from another tool`).describe(`${what} id`)
@@ -191,6 +192,25 @@ export function buildServer(userId: string) {
   tool('caterer_scorecard', 'A mess’s month: average meal ratings, meals eaten against headcount, mess complaints and how fast they closed.',
     z.object({ college_id: college, mess_id: id('Mess'), month }),
     async ({ college_id, mess_id, month: m }, db) => { await needs(db, college_id, 'scorecard'); return meals.scorecard(db, mess_id, `${m}-01`) })
+
+  // Hall life. Voting stays in the web app, so each ballot is cast by the student themself.
+  tool('list_notices', 'Current notices and upcoming events for the whole college and your hall.', z.object({ college_id: college }),
+    async ({ college_id }, db) => { await needs(db, college_id, 'hall_life'); return life.listNotices(db, college_id) })
+  tool('post_notice', 'Post a notice or event (admin or controlling warden for the college; hall warden or clerk for their hall).',
+    z.object({ college_id: college, hall_id: id('Hall').optional().describe('Leave out for the whole college'), title: z.string().min(1).max(120), body: z.string().optional(),
+      event_at: z.string().datetime({ offset: true }).optional().describe('For an event: ISO time with offset, e.g. 2026-12-20T18:00:00+05:30'), place: z.string().optional() }),
+    async ({ college_id, ...n }, db) => { await needs(db, college_id, 'hall_life'); return { notice_id: await life.postNotice(db, college_id, n) } })
+  tool('list_lost_found', 'Lost and found posts still open, and those returned in the last two weeks.', z.object({ college_id: college }),
+    async ({ college_id }, db) => { await needs(db, college_id, 'hall_life'); return life.listLostFound(db, college_id) })
+  tool('post_lost_found', 'Post something lost or found.', z.object({ college_id: college, kind: z.enum(['lost', 'found']), title: z.string().min(1).max(120), place: z.string().optional(), details: z.string().optional() }),
+    async ({ college_id, ...i }, db) => { await needs(db, college_id, 'hall_life'); return { item_id: await life.postLostFound(db, college_id, i) } })
+  tool('list_elections', 'Hall council and mess committee elections, with whether you can vote.', z.object({ college_id: college }),
+    async ({ college_id }, db) => { await needs(db, college_id, 'hall_life'); return life.listElections(db, college_id) })
+  tool('get_election', 'One election: candidates by post, turnout, and the results once voting has closed.', z.object({ college_id: college, election_id: id('Election') }),
+    async ({ college_id, election_id }, db) => {
+      await needs(db, college_id, 'hall_life')
+      return (await life.getElection(db, election_id)) ?? Promise.reject(new Error('No such election'))
+    })
 
   return server
 }

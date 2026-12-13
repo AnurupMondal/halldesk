@@ -17,6 +17,7 @@ export default async function CollegeLayout({ children, params }: LayoutProps<'/
         {on('leave') && (isStaff || has('student')) && <NavLink href={`${base}/leave`}>Leave</NavLink>}
         {on('mess') && (isStaff || has('mess_manager')) && <NavLink href={`${base}/mess/headcount`}>Mess</NavLink>}
         {on('complaints') && <NavLink href={`${base}/complaints`}>Complaints</NavLink>}
+        {on('hall_life') && <NavLink href={`${base}/life`}>Hall life</NavLink>}
         {on('payouts') && has('admin', 'controlling_warden', 'hall_warden', 'hall_clerk', 'mess_manager') && <NavLink href={`${base}/payouts`}>Payouts</NavLink>}
         {on('payroll') && isStaff && <NavLink href={`${base}/payroll`}>Payroll</NavLink>}
         {on('grants') && isStaff && <NavLink href={`${base}/accounts`}>Grants</NavLink>}
