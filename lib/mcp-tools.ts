@@ -32,7 +32,7 @@ export function buildServer(userId: string, catalog?: { name: string; descriptio
   // caller's own row-level security.
   const owners: Record<string, [table: string, what: string]> = {
     student_id: ['students', 'student'], hall_id: ['halls', 'hall'], mess_id: ['messes', 'mess'], room_id: ['rooms', 'room'],
-    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'], guest_room_id: ['guest_rooms', 'guest room'], booking_id: ['guest_bookings', 'guest room booking'], notice_id: ['notices', 'notice'],
+    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'], guest_room_id: ['guest_rooms', 'guest room'], booking_id: ['guest_bookings', 'guest room booking'], notice_id: ['notices', 'notice'], application_id: ['applications', 'application'],
   }
   const belongs = async (args: Record<string, unknown>, db: Parameters<Parameters<typeof withUser>[2]>[0]) => {
     if (typeof args.college_id !== 'string') return
@@ -85,6 +85,12 @@ export function buildServer(userId: string, catalog?: { name: string; descriptio
   tool('decide_room_request', 'Approve or decline a pending room change request (wardens). A reason is needed to decline. Approving does not move anyone: allot_room does.',
     z.object({ college_id: college, request_id: id('Room change request'), approve: z.boolean(), note: z.string().max(500).optional() }),
     async ({ request_id, approve, note }, db) => { await hall.decideRoomRequest(db, request_id, approve, note ?? ''); return { ok: true } })
+  tool('list_applications', 'Online applications for a hall seat (the admin, hall clerks and the controlling warden). Pending only unless all=true.',
+    z.object({ college_id: college, all: z.boolean().optional() }),
+    async ({ college_id, all }, db) => (await import('./applications')).listApplications(db, college_id, { pending: !all }))
+  tool('decide_application', 'As the admin or a hall clerk, admit an applicant (creates their student record linked to their account; allot a room next) or decline with a reason.',
+    z.object({ college_id: college, application_id: id('Application'), admit: z.boolean(), note: z.string().max(500).optional() }),
+    async ({ application_id, admit, note }, db) => ({ student_id: await (await import('./applications')).decideApplication(db, application_id, admit, note ?? '') }))
   tool('vacate_room', "End a student's current allotment today.", z.object({ college_id: college, student_id: id('Student') }),
     async ({ student_id }, db) => { await hall.vacateRoom(db, student_id); return { ok: true } })
   tool('set_room_service', 'Take a room out of service with a reason (it will not be allotted; students in it stay), or put it back with reason omitted. The admin, or that hall\'s warden or clerk.',
