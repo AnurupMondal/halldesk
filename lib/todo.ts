@@ -27,6 +27,7 @@ export async function todo(db: Db, collegeId: string, on: (key: string) => boole
   if (on('complaints')) {
     add(await n(`select count(*) n from complaints where college_id = $1 and status = 'open'`), 'New complaints', 'no action taken yet', '/complaints?status=open')
     add(await n(`select count(*) n from complaints where college_id = $1 and status = 'in_progress'`), 'Complaints in progress', 'action taken, not closed', '/complaints?status=in_progress')
+    add(await n(`select count(*) n from complaints where college_id = $1 and status <> 'closed' and created_at < now() - interval '7 days'`), 'Complaints over a week old', 'still not closed', '/complaints?status=active')
   }
   if (on('payroll')) {
     add(await n(`select count(*) n from payroll_runs where college_id = $1 and approved_at is null and discarded_at is null`),
