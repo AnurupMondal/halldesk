@@ -102,6 +102,7 @@ export default async function Dues({ params, searchParams }: PageProps<'/c/[cid]
       </div>
 
       <Panel title="Residents" className="mt-6">
+        {balances.some((b) => b.due > 0) && <p className="mb-3 text-sm"><Link href={`/c/${cid}/dues/reminders?hall=${hallId}`} className="text-[var(--accent-ink)]">Reminder slips for everyone who owes →</Link></p>}
         {balances.length ? (
           <table className="w-full text-left text-[15px]">
             <thead><tr className="mono-label"><th className="pb-2 font-normal">Student</th><th className="pb-2 font-normal">Room</th><th className={`pb-2 font-normal ${num}`}>Charged to date</th><th className={`pb-2 font-normal ${num}`}>Owes</th></tr></thead>

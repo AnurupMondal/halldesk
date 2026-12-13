@@ -34,6 +34,7 @@ const ROLES: { title: string; who: string; items: [string, string][] }[] = [
       ['Approve leave; mark students out and back', 'Leave'],
       ['Send a worker to a complaint and report what was done', 'Complaints → the complaint (wardens; mess managers for mess complaints)'],
       ['Record a payment and print the receipt', 'A student’s page → Record payment'],
+      ['Remind everyone who owes', 'Dues → Reminder slips (print, or email from your own mail)'],
       ['Sign visitors in and out', 'Hall life → Visitors'],
       ['Post a notice residents must confirm', 'Hall life → tick “Residents must confirm”'],
       ['Start the day', 'Overview → Print the morning report'],
