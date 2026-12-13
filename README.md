@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HallDesk
 
-## Getting Started
+Hall (hostel) and mess management for colleges, used by the hall office, wardens, mess managers
+(caterers) and students. One web app, phone-first, plus an MCP server so anyone with an account can
+connect an AI agent that acts as them.
 
-First, run the development server:
+The design is in [docs/superpowers/specs/2026-12-13-hall-management-design.md](docs/superpowers/specs/2026-12-13-hall-management-design.md).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Run it locally
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+You need Node 22 or later. Postgres comes from npm; nothing else to install.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. `npm install`
+2. Create `.env.local`:
+   ```
+   DATABASE_URL=postgres://postgres:postgres@localhost:5433/hall
+   BETTER_AUTH_SECRET=<any long random string>
+   BETTER_AUTH_URL=http://localhost:3000
+   ```
+3. `npm run db`: starts Postgres 18 on port 5433 and leaves it running. It keeps its binaries and
+   data in `~/.hall-pg` in your home folder (Windows cannot run them from deep inside
+   `node_modules`). Delete that folder to start over.
+4. `npm run migrate`: creates the tables. Run it again after pulling new migrations.
+5. `npm run dev` and open http://localhost:3000. Sign up, create your college, and the setup wizard
+   walks you through modules, halls, rooms, rules and people.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Tests: `npm test` (Vitest). They use the separate `hall_test` database and reset it each run.
 
-## Learn More
+## What it does
 
-To learn more about Next.js, take a look at the following resources:
+The admin switches modules on in the setup wizard; a switched-off module disappears from every
+screen, bill and agent tool.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Module | What it covers |
+| --- | --- |
+| Admission and allotment | Admit students, allot rooms (capacity enforced), allotment letters, room history, occupancy |
+| Charges and payments | Rent, amenity and mess charges, monthly bill run, payments at the office, numbered receipts, oldest dues cleared first |
+| Mess | Weekly menu, meal skipping until a cutoff, QR scan at the counter, 7-day headcount, ratings, extras and guest meals, monthly mess bill (fixed monthly rate with leave rebate, or per meal) |
+| Leave and gate pass | Leave with optional parent approval by link, warden approval, out and back in at the office, automatic meal skips and rebate |
+| Complaints | Repairs, mess, staff behaviour and other, with photo; printable Action Taken Reports. Staff complaints are seen only by wardens |
+| Staff and payroll | Daily-wage staff, leave days, monthly payroll prepared by one person and approved by another, salary cheques |
+| Grants and expenses | Annual grant split among halls by the controlling warden, expenses with bill photos, overspending flagged |
+| Mess manager payouts | Money actually collected per mess and hall, collection sheet, cheque, handover date |
+| Reports | Statement per hall and consolidated, by financial year, printable |
+| Caterer scorecard | Ratings, meals eaten against expected, mess complaints and time to close; the caterer can share it with another college by link |
+| Hall life | Notices and events, visitor log, lost and found, hall and mess elections with secret ballot |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Roles: admin, controlling warden, hall warden, hall clerk, mess manager, student. The database
+enforces them with row-level security, so the web app and the agent tools get the same answer.
 
-## Deploy on Vercel
+## Money safety
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Payments, extras, expenses and payroll lines are append-only: mistakes are reversed by a new entry
+with a reason, never edited or deleted. Every change is in the audit log with who made it and
+whether it came from the web or an agent. Payroll needs two different people. Grant shares can never
+add up to more than was received.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Connecting an AI agent (MCP)
+
+The server is at `/api/mcp` and signs in with OAuth, so any MCP client that supports remote servers
+can connect: add `http://localhost:3000/api/mcp` (or your deployed URL), sign in, and approve. The
+agent can do what its owner can do and nothing more; the **AI agents** page lists and disconnects
+agents. Voting and sharing a scorecard are kept to the web app, because they need the person
+themselves.
+
+Tools: colleges, halls, rooms, students, admission, allotment, occupancy, audit log, dues, bills,
+payments and receipts, messes and mess bills, collections and payouts, menu, meals and skips,
+headcount, leave, complaints and reports, staff and payroll, grants, expenses, hall statements,
+extras, scorecard, notices, lost and found, and elections.
+
+## Not built yet
+
+- Online payment: needs a payment provider account (the provider is the college's choice).
+  Students pay at the office for now. Advance payments are not supported.
+- Email and SMS: there is no mail provider yet, so invite and parent-approval links are shared by
+  copy or a mailto link.
+- Tenders and cost-per-plate comparison between colleges.
+- Photos and bills are stored in Postgres (up to 2 MB each). Move them to object storage before
+  heavy use.
