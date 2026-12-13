@@ -1,3 +1,5 @@
+import { ParentLink } from '@/components/parent-link'
+import { parentLink } from '@/lib/parent'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
@@ -42,7 +44,8 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
   if (!isStaff) {
     const { me, dues, payments, notices, complaints, request } = await asMe(async (db) => {
       const [listed] = await listStudents(db, cid)
-      const me = listed && { ...listed, address: (await getStudent(db, cid, listed.id))?.permanent_address ?? '' }
+      const full = listed && await getStudent(db, cid, listed.id)
+      const me = listed && { ...listed, address: full?.permanent_address ?? '', parent_email: full?.parent_email ?? null, parentLink: await parentLink(db, listed.id) }
       const money = me && on('charges') ? { dues: await studentDues(db, me.id), payments: await listPayments(db, me.id) } : { dues: null, payments: [] }
       return {
         me, ...money,
@@ -111,6 +114,7 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
               <p className="mt-2 text-xs text-[var(--muted-ink)]">For your name, email or parent’s email, ask the hall office.</p>
             </Panel>
           )}
+          {me && <Panel title="Share with a parent"><ParentLink cid={cid} sid={me.id} link={me.parentLink} parentEmail={me.parent_email} self /></Panel>}
         </div>
       </>
     )

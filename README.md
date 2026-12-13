@@ -41,7 +41,7 @@ screen, bill and agent tool.
 | Admission and allotment | Printable morning report per hall (roll call, late back, guests, visitors, open complaints, meals); Admit students, allot rooms (capacity enforced), allotment letters, room history, occupancy, room change requests, vacating several rooms at once, no-dues certificates, student CSV export |
 | Charges and payments | Rent, amenity and mess charges, monthly bill run, payments at the office, numbered receipts, oldest dues cleared first |
 | Mess | Plates by diet (veg, non-veg, Jain, vegan) for the cook; Weekly menu, meal skipping until a cutoff, QR scan at the counter, 7-day headcount, ratings, extras and guest meals, monthly mess bill (fixed monthly rate with leave rebate, or per meal) |
-| Leave and gate pass | Leave with optional parent approval by link, warden approval, out and back in at the office, automatic meal skips and rebate, night roll call with absentees flagged |
+| Leave and gate pass | Leave with optional parent approval by link, warden approval, out and back in at the office, automatic meal skips and rebate, night roll call with absentees flagged, a 30-day read-only page for parents (room, dues, leave, nights absent) |
 | Complaints | Repairs, mess, staff behaviour and other, with photo; printable Action Taken Reports. Staff complaints are seen only by wardens |
 | Staff and payroll | Daily-wage staff, leave days, monthly payroll prepared by one person and approved by another, salary cheques |
 | Grants and expenses | Annual grant split among halls by the controlling warden, expenses with bill photos, overspending flagged |

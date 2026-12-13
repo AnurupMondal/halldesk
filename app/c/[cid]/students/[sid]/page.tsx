@@ -1,3 +1,5 @@
+import { ParentLink } from '@/components/parent-link'
+import { parentLink } from '@/lib/parent'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
@@ -16,8 +18,8 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
   const { cid, sid } = await params
   if (!isUuid(sid)) notFound()
   const { has, hallIds, on } = await loadCollege(cid)
-  const { s, rooms, dues, payments } = await asMe(async (db) => ({
-    s: await getStudent(db, cid, sid), rooms: await listRooms(db, cid, { vacantOnly: true }),
+  const { s, rooms, dues, payments, link } = await asMe(async (db) => ({
+    s: await getStudent(db, cid, sid), rooms: await listRooms(db, cid, { vacantOnly: true }), link: await parentLink(db, sid),
     dues: on('charges') ? await studentDues(db, sid) : null, payments: on('charges') ? await listPayments(db, sid) : [],
   }))
   if (!s) notFound()
@@ -54,6 +56,12 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
           <Fact label="Account">{s.has_account ? 'Joined' : 'Not yet joined'}</Fact>
           {!s.has_account && s.invite && !s.invite.accepted_at && (
             <div className="mt-3 text-sm text-[var(--muted-ink)]">Send them this link to create their account:<CopyLink url={`${origin}/invite/${s.invite.token}`} /></div>
+          )}
+          {s.full_record && !s.erased_at && has('admin', 'controlling_warden', 'hall_warden', 'hall_clerk') && (
+            <details className="mt-5 border-t border-[var(--rule)] pt-4">
+              <summary className="cursor-pointer text-sm font-medium">Parent link</summary>
+              <div className="mt-3"><ParentLink cid={cid} sid={sid} link={link} parentEmail={s.parent_email} /></div>
+            </details>
           )}
           {s.erased_at && <p className="mt-3 text-sm text-[var(--muted-ink)]">Personal details erased on {date(s.erased_at)}. The name stays on receipts and in the accounts.</p>}
           {has('admin') && !s.current && !s.erased_at && (

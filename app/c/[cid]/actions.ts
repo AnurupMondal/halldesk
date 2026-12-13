@@ -7,6 +7,7 @@ import { asMe } from '@/lib/college'
 import { parseCsv } from '@/lib/csv'
 import * as hall from '@/lib/hall'
 import { markUpdatesRead } from '@/lib/updates'
+import { makeParentLink, revokeParentLink } from '@/lib/parent'
 import { MODULES } from '@/lib/modules'
 
 const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
@@ -242,5 +243,19 @@ export async function eraseStudentAction(cid: string, sid: string, _: FormState,
     if (!s || text(d, 'confirm') !== s.name) return { error: `Type the name exactly as shown to confirm` }
     await asMe((db) => hall.eraseStudent(db, sid))
     return { ok: 'Personal details erased.' }
+  })
+}
+
+export async function makeParentLinkAction(cid: string, sid: string) {
+  return attempt(cid, async () => {
+    await asMe((db) => makeParentLink(db, sid))
+    return { ok: 'Link ready. It works for 30 days.' }
+  })
+}
+
+export async function revokeParentLinkAction(cid: string, sid: string) {
+  return attempt(cid, async () => {
+    await asMe((db) => revokeParentLink(db, sid))
+    return { ok: 'Link withdrawn.' }
   })
 }

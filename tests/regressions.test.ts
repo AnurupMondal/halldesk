@@ -116,3 +116,23 @@ it('erases a former student’s personal details, including from the audit log',
   await expect(pool.query(`update audit_log set details = '{}' where entity = 'students'`)).rejects.toThrow(/cannot be changed/)
   await expect(as(admin, (db) => hall.eraseStudent(db, id))).rejects.toThrow(/Already erased/)
 })
+
+it('shares a read-only parent page by link, which the student or office can replace or withdraw', async () => {
+  const parent = await import('@/lib/parent')
+  await expect(as(cook, (db) => parent.makeParentLink(db, anil))).rejects.toThrow(/Only the student or the hall office/)
+  const first = await as(kid, (db) => parent.makeParentLink(db, anil))
+  expect(first).toMatch(/^[0-9a-f]{64}$/)
+  const c = await pool.connect()
+  try {
+    const v = await parent.parentView(c, first)
+    expect(v).toMatchObject({ student: 'Anil', room: { hall: 'Other', room: '502' } })
+    expect(v!.due).toBeGreaterThan(0)
+    expect(JSON.stringify(v)).not.toContain('anil.secret@')
+    const otherClerk = { id: 'r-clerk2' }  // clerk of Other, added in an earlier test
+    const second = await as(otherClerk, (db) => parent.makeParentLink(db, anil))
+    expect(await parent.parentView(c, first)).toBeNull()
+    await as(kid, (db) => parent.revokeParentLink(db, anil))
+    expect(await parent.parentView(c, second)).toBeNull()
+    await expect(as(kid, (db) => db.query(`select app.parent_view($1)`, [second]))).rejects.toThrow(/permission/)
+  } finally { c.release() }
+})
