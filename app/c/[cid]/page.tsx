@@ -111,7 +111,7 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
                 <TextField label="Phone number" name="contact_number" type="tel" defaultValue={me.contact_number ?? ''} maxLength={20} />
                 <TextArea label="Permanent address" name="permanent_address" defaultValue={me.address} maxLength={500} />
               </ActionForm>
-              <p className="mt-2 text-xs text-[var(--muted-ink)]">For your name, email or parent’s email, ask the hall office.</p>
+              <p className="mt-2 text-xs text-[var(--muted-ink)]">For your name, email or parent’s email, ask the hall office. <a className="text-[var(--accent-ink)]" href={`/c/${cid}/me/data`} download>Download everything the hall holds about you</a>.</p>
             </Panel>
           )}
           {me && <Panel title="Share with a parent"><ParentLink cid={cid} sid={me.id} link={me.parentLink} parentEmail={me.parent_email} self /></Panel>}

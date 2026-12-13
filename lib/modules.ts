@@ -10,7 +10,7 @@ export const MODULES = [
   { key: 'payouts', name: 'Mess manager payouts', description: 'Mess charges collected per hall, collection sheet and cheque.', ready: true, requires: ['charges', 'mess'] },
   { key: 'reports', name: 'Reports', description: 'Live statements per hall and the annual statement for audit.', ready: true, requires: ['charges'] },
   { key: 'scorecard', name: 'Caterer scorecard', description: 'Monthly ratings, complaints and scan counts per mess.', ready: true, requires: ['mess', 'complaints'] },
-  { key: 'hall_life', name: 'Hall life', description: 'Notices, visitor log, elections, events, lost and found.', ready: true, requires: [] },
+  { key: 'hall_life', name: 'Hall life', description: 'Notices, visitor log, guest rooms, elections, events, lost and found.', ready: true, requires: [] },
 ] as const
 
 export type ModuleKey = (typeof MODULES)[number]['key']

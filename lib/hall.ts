@@ -340,3 +340,19 @@ export async function exportStudents(db: Db, collegeId: string) {
     admission_note_ref: string | null; hall: string | null; room: string | null; has_account: boolean; admitted_on: string }[]
 }
 export const eraseStudent = (db: Db, studentId: string) => callH(db.query(`select app.erase_student($1)`, [studentId]))
+
+// Everything the college holds about the signed-in student (India's DPDP Act gives them the right
+// to a summary of their personal data). Row-level security limits each table to rows this student
+// may already see; secrets and photo bytes are left out.
+const MY_TABLES = ['allotments', 'ledger', 'payments', 'leaves', 'skips', 'scans', 'meal_ratings', 'roll_marks', 'complaints', 'room_requests', 'guest_bookings', 'visitors', 'parent_links'] as const
+// leaves is granted column by column (the parent's token stays hidden), so name its columns.
+const LEAVE_COLS = `(select id, student_id, hall_id, from_date, to_date, reason, status, parent_decided_at, decided_by, decided_at, decision_note, out_at, out_by, in_at, in_by, created_at from leaves)`
+const HIDE = `- 'photo' - 'token' - 'parent_token' - 'college_id'`
+export async function exportMyData(db: Db, collegeId: string) {
+  const me = (await db.query(`select to_jsonb(s) ${HIDE} as row from students s where s.id = app.my_student($1)`, [collegeId])).rows[0]?.row
+  if (!me) return null
+  const out: Record<string, unknown> = { exported_at: new Date().toISOString(), college: (await db.query(`select name from colleges where id = $1`, [collegeId])).rows[0]?.name, student: me }
+  for (const t of MY_TABLES) out[t] = (await db.query(`select coalesce(jsonb_agg(to_jsonb(t) ${HIDE}), '[]') as rows from ${t === 'leaves' ? LEAVE_COLS : t} t where t.student_id = $1`, [me.id])).rows[0].rows
+  out.updates = (await db.query(`select coalesce(jsonb_agg(to_jsonb(u) ${HIDE} order by u.created_at), '[]') as rows from updates u where u.college_id = $1 and u.user_id = app.uid()`, [collegeId])).rows[0].rows
+  return out
+}

@@ -136,3 +136,13 @@ it('shares a read-only parent page by link, which the student or office can repl
     await expect(as(kid, (db) => db.query(`select app.parent_view($1)`, [second]))).rejects.toThrow(/permission/)
   } finally { c.release() }
 })
+
+it('lets a student download their own data, without secrets or other students', async () => {
+  const data = await as(kid, (db) => hall.exportMyData(db, college)) as Record<string, any>
+  expect(data.student.name).toBe('Anil')
+  const text = JSON.stringify(data)
+  expect(text).not.toMatch(/"(photo|token|parent_token)"/)
+  expect(data.allotments.length).toBeGreaterThan(0)
+  expect(data.ledger.every((l: any) => l.student_id === data.student.id)).toBe(true)
+  expect(await as(cook, (db) => hall.exportMyData(db, college))).toBeNull()
+})
