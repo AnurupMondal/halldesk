@@ -1,6 +1,7 @@
 import { applyToken } from '@/lib/applications'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { DownloadButton } from '@/components/download-button'
 import { GlassButton } from '@/components/liquid-glass'
 import { ActionForm, CopyLink, FileField, SelectField, TextField } from '@/components/form'
 import { ModuleSwitches } from '@/components/module-switches'
@@ -245,7 +246,7 @@ async function PeopleStep({ cid, messOn }: { cid: string; messOn: boolean }) {
       </Panel>
       <Panel title="Your college's data" className="md:col-span-2">
         <p className="mb-4 text-sm text-[var(--muted-ink)]">Download everything HallDesk holds for this college as one JSON file, to keep as a backup or to take elsewhere. Photos, bills and link secrets are left out.</p>
-        <GlassButton asChild size="md"><a href={`/c/${cid}/settings/export`} download>Download all data</a></GlassButton>
+        <DownloadButton href={`/c/${cid}/settings/export`}>Download all data</DownloadButton>
       </Panel>
       <Panel title="Online applications" className="md:col-span-2">
         <p className="mb-4 text-sm text-[var(--muted-ink)]">Let new students apply for a hall seat with a link: they sign in, fill a short form, and you or a hall clerk admit or decline them on the Students page. Closing applications stops the link working.</p>

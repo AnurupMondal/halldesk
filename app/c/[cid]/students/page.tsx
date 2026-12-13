@@ -5,7 +5,7 @@ import { GlassButton } from '@/components/liquid-glass'
 import { DownloadButton } from '@/components/download-button'
 import { ActionForm, FileField, TextField } from '@/components/form'
 import { Empty, PageTitle, Panel } from '@/components/shell'
-import { asMe, loadCollege } from '@/lib/college'
+import { asMe, loadCollege, isUuid } from '@/lib/college'
 import { listHalls, listRoomRequests, listStudents } from '@/lib/hall'
 import { decideApplicationAction, decideRoomAction, importStudentsAction } from '../actions'
 
@@ -13,7 +13,7 @@ export default async function Students({ params, searchParams }: PageProps<'/c/[
   const { cid } = await params
   const sp = await searchParams
   const q = typeof sp.q === 'string' ? sp.q : ''
-  const hallId = typeof sp.hall === 'string' && sp.hall ? sp.hall : undefined
+  const hallId = typeof sp.hall === 'string' && isUuid(sp.hall) ? sp.hall : undefined
   const { isStaff, canAdmit } = await loadCollege(cid)
   if (!isStaff) notFound()
   const { students, halls, requests, applications } = await asMe(async (db) => ({
