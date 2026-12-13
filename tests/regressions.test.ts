@@ -470,3 +470,18 @@ it('logs parcels at the hall desk: staff of the hall log and hand over, the stud
   await as(admin, (db) => pc.handOverParcel(db, p))
   await expect(as(admin, (db) => pc.handOverParcel(db, p))).rejects.toThrow(/already handed over/)
 })
+
+const _m = { addDays: (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10) }
+it('sets a weekly duty roster for the halls you run, within the week', async () => {
+  const ro = await import('@/lib/roster')
+  const accounts = await import('@/lib/accounts')
+  const g = await as(admin, (db) => accounts.addStaff(db, college, { hall_id: nilgiri, name: 'Gopal', job: 'Guard', daily_pay: 600 }))
+  const guard = typeof g === 'string' ? g : (await pool.query(`select id from staff where name = 'Gopal' and college_id = $1`, [college])).rows[0].id
+  const week = ro.weekOf((await pool.query(`select app.today()::text d`)).rows[0].d)
+  expect(new Date(`${week}T00:00:00Z`).getUTCDay()).toBe(1)
+  await as(clerk, (db) => ro.setRoster(db, week, [{ staff: guard, date: week, shift: 'night' }, { staff: guard, date: _m.addDays(week, 1), shift: 'morning' }]))
+  await expect(as(clerk, (db) => ro.setRoster(db, week, [{ staff: guard, date: _m.addDays(week, 7), shift: 'night' }]))).rejects.toThrow(/outside the week/)
+  await expect(as(cook, (db) => ro.setRoster(db, week, [{ staff: guard, date: week, shift: 'evening' }]))).rejects.toThrow(/warden or clerk/)
+  await as(clerk, (db) => ro.setRoster(db, week, [{ staff: guard, date: _m.addDays(week, 1), shift: '' }]))
+  expect((await as(clerk, (db) => ro.weekShifts(db, college, week))).filter((x) => x.staff_id === guard)).toEqual([{ staff_id: guard, on_date: week, shift: 'night' }])
+})

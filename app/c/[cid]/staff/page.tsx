@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
 import { MonthInput, num } from '@/components/filters'
@@ -29,6 +30,7 @@ export default async function StaffPage({ params, searchParams }: PageProps<'/c/
     <>
       <PageTitle label="Staff and payroll" light="Hall" bold="staff">
         Attendants, cooks and guards on a daily wage. Mark the days each person was on leave; the payroll pays the days in the month less those days.
+        {' '}<Link href={`/c/${cid}/staff/roster`} className="text-[var(--accent-ink)]">Weekly duty roster →</Link>
       </PageTitle>
       <form className="mb-8 flex flex-wrap items-center gap-3">
         <MonthInput value={month} />

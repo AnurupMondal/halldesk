@@ -6,6 +6,7 @@ import type { FormState } from '@/components/form'
 import { asMe } from '@/lib/college'
 import * as hall from '@/lib/hall'
 import * as accounts from '@/lib/accounts'
+import * as roster from '@/lib/roster'
 
 const text = (d: FormData, k: string) => String(d.get(k) ?? '').trim()
 const amount = (d: FormData, k: string) => { const v = text(d, k).replace(/[₹,\s]/g, ''); return v === '' ? NaN : Number(v) }
@@ -77,3 +78,13 @@ export const recordExpenseAction = async (cid: string, _: FormState, d: FormData
 export const reverseExpenseAction = async (cid: string, id: string, _: FormState, d: FormData) => attempt(cid, async () => {
   await asMe((db) => accounts.reverseExpense(db, id, text(d, 'reason'))); return { ok: 'Reversed.' }
 })
+
+export async function setRosterAction(cid: string, week: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    // Fields are named shift:<staff id>:<date>; one save covers the whole week.
+    const rows = [...d.keys()].filter((k) => k.startsWith('shift:')).map((k) => { const [, staff, date] = k.split(':'); return { staff, date, shift: text(d, k) } })
+    if (!rows.length) return { error: 'Nothing to save' }
+    await asMe((db) => roster.setRoster(db, week, rows))
+    return { ok: 'Roster saved.' }
+  })
+}
