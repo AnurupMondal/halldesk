@@ -475,9 +475,9 @@ const _m = { addDays: (d: string, n: number) => new Date(Date.parse(`${d}T00:00:
 it('sets a weekly duty roster for the halls you run, within the week', async () => {
   const ro = await import('@/lib/roster')
   const accounts = await import('@/lib/accounts')
-  const g = await as(admin, (db) => accounts.addStaff(db, college, { hall_id: nilgiri, name: 'Gopal', job: 'Guard', daily_pay: 600 }))
-  const guard = typeof g === 'string' ? g : (await pool.query(`select id from staff where name = 'Gopal' and college_id = $1`, [college])).rows[0].id
   const week = ro.weekOf((await pool.query(`select app.today()::text d`)).rows[0].d)
+  const g = await as(admin, (db) => accounts.addStaff(db, college, { hall_id: nilgiri, name: 'Gopal', job: 'Guard', daily_pay: 600, joined_on: week }))
+  const guard = typeof g === 'string' ? g : (await pool.query(`select id from staff where name = 'Gopal' and college_id = $1`, [college])).rows[0].id
   expect(new Date(`${week}T00:00:00Z`).getUTCDay()).toBe(1)
   await as(clerk, (db) => ro.setRoster(db, week, [{ staff: guard, date: week, shift: 'night' }, { staff: guard, date: _m.addDays(week, 1), shift: 'morning' }]))
   await expect(as(clerk, (db) => ro.setRoster(db, week, [{ staff: guard, date: _m.addDays(week, 7), shift: 'night' }]))).rejects.toThrow(/outside the week/)
@@ -515,4 +515,24 @@ it('shows a resident only the inspections made since they moved into the room', 
   expect(await as({ id: 'r-nia' } as never, (db) => hall.listInspections(db, room))).toEqual([])
   await as(clerk, (db) => hall.inspectRoom(db, room, 5, 'Spotless'))
   expect((await as({ id: 'r-nia' } as never, (db) => hall.listInspections(db, room))).map((i) => i.note)).toEqual(['Spotless'])
+})
+
+it('hides a move-in-day inspection about the previous occupant, refuses off-grid slots, and keeps bill photos out of the audit log', async () => {
+  const fa = await import('@/lib/facilities')
+  // Inspection written today, before the new resident's allotment row.
+  const st = (await as(admin, (db) => hall.admitStudent(db, college, { name: 'Same Day Sam', email: 'sam@example.test' }))).id
+  await pool.query(`insert into "user" (id, name, email) values ('r-sam', 'Sam', 'sam@example.test') on conflict do nothing`)
+  await pool.query(`update students set user_id = 'r-sam' where id = $1`, [st])
+  const room = (await pool.query(`select r.id from rooms r where r.hall_id = $1 and not exists (select 1 from allotments a where a.room_id = r.id and a.end_date is null) limit 1`, [nilgiri])).rows[0].id
+  await as(clerk, (db) => hall.inspectRoom(db, room, 1, 'Previous occupant hid a hot plate'))
+  await as(admin, (db) => hall.allotRoom(db, st, room))
+  expect(await as({ id: 'r-sam' } as never, (db) => hall.listInspections(db, room))).toEqual([])
+  // Slots: fractional seconds are off the grid; hours must fit a slot.
+  const tomorrow = (await pool.query(`select (app.today() + 1)::text d`)).rows[0].d as string
+  const f = await as(admin, (db) => fa.addFacility(db, nilgiri, 'Music room', '10:00', '12:00', 60))
+  await expect(as({ id: 'r-sam' } as never, (db) => fa.bookFacility(db, f, tomorrow, '10:00:00.4'))).rejects.toThrow(/not one of the slots/)
+  await expect(as(admin, (db) => fa.addFacility(db, nilgiri, 'Tiny', '10:00', '10:30', 60))).rejects.toThrow(/fit at least one slot/)
+  // Audit rows never carry a bill photo.
+  const { rows } = await pool.query(`select count(*)::int n from audit_log where details::text like '%bill_photo%'`)
+  expect(rows[0].n).toBe(0)
 })

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { FormState } from '@/components/form'
-import { asMe } from '@/lib/college'
+import { asMe, loadCollege } from '@/lib/college'
 import * as hall from '@/lib/hall'
 import * as accounts from '@/lib/accounts'
 import * as roster from '@/lib/roster'
@@ -81,6 +81,7 @@ export const reverseExpenseAction = async (cid: string, id: string, _: FormState
 
 export async function setRosterAction(cid: string, week: string, _: FormState, d: FormData) {
   return attempt(cid, async () => {
+    if (!(await loadCollege(cid)).on('payroll')) return { error: 'The payroll module is switched off for this college' }
     // Fields are named shift:<staff id>:<date>; one save covers the whole week.
     const rows = [...d.keys()].filter((k) => k.startsWith('shift:')).map((k) => { const [, staff, date] = k.split(':'); return { staff, date, shift: text(d, k) } })
     if (!rows.length) return { error: 'Nothing to save' }

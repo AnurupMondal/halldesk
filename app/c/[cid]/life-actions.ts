@@ -153,6 +153,7 @@ export const addFacilityAction = async (cid: string, _: FormState, d: FormData) 
   return { ok: 'Added. Residents can book it now.' }
 })
 export const closeFacilityAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await facilityGuard(cid)
   await asMe((db) => facilities.closeFacility(db, id))
   return { ok: 'Closed; its upcoming bookings are cancelled.' }
 })
@@ -162,6 +163,7 @@ export const bookFacilityAction = async (cid: string, id: string, day: string, s
   return { ok: `Booked for ${starts}.` }
 })
 export const cancelFacilityBookingAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await facilityGuard(cid)
   await asMe((db) => facilities.cancelBooking(db, id))
   return { ok: 'Cancelled.' }
 })
@@ -172,6 +174,7 @@ export const logParcelAction = async (cid: string, _: FormState, d: FormData) =>
   return { ok: 'Logged. The student sees it waiting.' }
 })
 export const handOverParcelAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await facilityGuard(cid)
   await asMe((db) => parcels.handOverParcel(db, id))
   return { ok: 'Handed over.' }
 })

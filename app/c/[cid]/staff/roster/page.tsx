@@ -19,7 +19,7 @@ export default async function Roster({ params, searchParams }: PageProps<'/c/[ci
   const { on, isStaff, has, hallIds } = await loadCollege(cid)
   if (!on('payroll') || !isStaff) notFound()
   const asked = String(sp.week)
-  const week = weekOf(/^\d{4}-\d{2}-\d{2}$/.test(asked) && !Number.isNaN(Date.parse(`${asked}T00:00:00Z`)) ? asked : today())
+  const week = weekOf(/^(19|20)\d{2}-\d{2}-\d{2}$/.test(asked) && !Number.isNaN(Date.parse(`${asked}T00:00:00Z`)) ? asked : today())
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
   const { staff, shifts } = await asMe(async (db) => ({ staff: await listStaff(db, cid, monthStart(week)), shifts: await weekShifts(db, cid, week) }))
   const working = staff.filter((s) => !s.left_on || s.left_on >= week)

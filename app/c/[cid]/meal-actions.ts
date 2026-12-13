@@ -220,6 +220,7 @@ const rupeeField = (d: FormData, k: string) => { const v = text(d, k).replace(/[
 
 export async function openTenderAction(cid: string, _: FormState, d: FormData): Promise<FormState> {
   return attempt(cid, async () => {
+    if (!(await loadCollege(cid)).on('mess')) return { error: 'The mess module is switched off for this college' }
     if (!text(d, 'mess') || !text(d, 'title') || !text(d, 'closes_on')) return { error: 'Choose the mess, give a title and a closing date' }
     await asMe((db) => tenders.openTender(db, text(d, 'mess'), text(d, 'title'), text(d, 'details'), text(d, 'closes_on')))
     return { ok: 'Tender opened. Record bids as they come in.' }
@@ -228,6 +229,7 @@ export async function openTenderAction(cid: string, _: FormState, d: FormData): 
 
 export async function recordBidAction(cid: string, tenderId: string, _: FormState, d: FormData): Promise<FormState> {
   return attempt(cid, async () => {
+    if (!(await loadCollege(cid)).on('mess')) return { error: 'The mess module is switched off for this college' }
     const month = rupeeField(d, 'rate_month'), plate = rupeeField(d, 'rate_plate')
     if (month == null && plate == null) return { error: 'Give a monthly rate, a rate a plate, or both' }
     if ((month != null && !(month >= 0)) || (plate != null && !(plate >= 0))) return { error: 'Rates are in rupees, 0 or more' }
@@ -238,6 +240,7 @@ export async function recordBidAction(cid: string, tenderId: string, _: FormStat
 
 export async function decideTenderAction(cid: string, tenderId: string, bidId: string | null) {
   return attempt(cid, async () => {
+    if (!(await loadCollege(cid)).on('mess')) return { error: 'The mess module is switched off for this college' }
     await asMe((db) => tenders.decideTender(db, tenderId, bidId))
     return { ok: bidId ? 'Awarded.' : 'Tender cancelled.' }
   })

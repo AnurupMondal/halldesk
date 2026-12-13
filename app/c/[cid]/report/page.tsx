@@ -30,7 +30,7 @@ export default async function MorningReport({ params, searchParams }: PageProps<
     visitors: on('hall_life') ? (await listVisits(db, cid, { inside: true })).filter((v) => v.hall_id === hall.id) : [],
     complaints: on('complaints') ? (await listComplaints(db, cid, { status: 'active' })).filter((c) => c.hall === hall.name) : [],
     guests: on('hall_life') ? (await listGuestBookings(db, cid)).filter((b) => b.hall_id === hall.id && b.status === 'confirmed' && b.from_date <= t && t < b.to_date) : [],
-    parcels: on('hall_life') ? (await listParcels(db, cid)).filter((p) => p.hall === hall.name && !p.collected_at) : [],
+    parcels: on('hall_life') ? (await listParcels(db, cid, hall.id)).filter((p) => !p.collected_at) : [],
     upkeep: (await listUpkeep(db, cid)).filter((u) => u.hall_id === hall.id && (u.days_left == null || u.days_left <= 7)),
     meals: on('mess') && hall.mess_id ? (await headcount(db, hall.mess_id, t, 1).catch(() => [])) : [],
   }))

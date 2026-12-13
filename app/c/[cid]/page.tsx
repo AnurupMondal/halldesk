@@ -48,7 +48,7 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
       const me = listed && { ...listed, address: full?.permanent_address ?? '', parent_email: full?.parent_email ?? null, parentLink: await parentLink(db, listed.id) }
       const money = me && on('charges') ? { dues: await studentDues(db, me.id), payments: await listPayments(db, me.id) } : { dues: null, payments: [] }
       // RLS shows a student only the items of the room they live in now.
-      const parcelsWaiting = me ? (await db.query(`select count(*)::int n from parcels where student_id = $1 and collected_at is null`, [me.id])).rows[0].n as number : 0
+      const parcelsWaiting = me && on('hall_life') ? (await db.query(`select count(*)::int n from parcels where student_id = $1 and collected_at is null`, [me.id])).rows[0].n as number : 0
       const inspected = me ? (await db.query(`select i.on_date::text, i.score, i.note from room_inspections i join allotments a on a.room_id = i.room_id and a.end_date is null where a.student_id = $1 order by i.on_date desc, i.created_at desc limit 1`, [me.id])).rows[0] as { on_date: string; score: number; note: string | null } | undefined : undefined
       const items = me ? (await db.query(`select i.item, i.qty, i.note from room_items i join allotments a on a.room_id = i.room_id and a.end_date is null where a.student_id = $1 order by i.created_at`, [me.id])).rows as { item: string; qty: number; note: string | null }[] : []
       return {
