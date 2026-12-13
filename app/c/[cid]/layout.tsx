@@ -8,13 +8,14 @@ export default async function CollegeLayout({ children, params }: LayoutProps<'/
 
   return (
     <>
-      <TopBar user={user}>
-        <span className="mr-2 hidden max-w-44 truncate font-medium xl:block" title={college.name}>{college.name}</span>
+      <TopBar user={user} title={college.name}>
         <NavLink href={base}>Overview</NavLink>
         {isStaff && <NavLink href={`${base}/students`}>Students</NavLink>}
         {isStaff && <NavLink href={`${base}/occupancy`}>Occupancy</NavLink>}
         {on('charges') && isStaff && <NavLink href={`${base}/dues`}>Dues</NavLink>}
-        {on('mess') && has('admin', 'controlling_warden', 'mess_manager') && <NavLink href={`${base}/mess`}>Mess bill</NavLink>}
+        {on('mess') && has('student') && !isStaff && <NavLink href={`${base}/meals`}>Meals</NavLink>}
+        {on('leave') && (isStaff || has('student')) && <NavLink href={`${base}/leave`}>Leave</NavLink>}
+        {on('mess') && (isStaff || has('mess_manager')) && <NavLink href={`${base}/mess/headcount`}>Mess</NavLink>}
         {on('payouts') && has('admin', 'controlling_warden', 'hall_warden', 'hall_clerk', 'mess_manager') && <NavLink href={`${base}/payouts`}>Payouts</NavLink>}
         {has('admin', 'controlling_warden') && <NavLink href={`${base}/audit`}>Audit log</NavLink>}
         {has('admin') && <NavLink href={`${base}/settings`}>Settings</NavLink>}

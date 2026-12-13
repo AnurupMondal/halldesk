@@ -7,6 +7,7 @@ import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
 import { listMessBills, listMesses, messPreview, monthName, monthStart, rupees } from '@/lib/money'
 import { finaliseMessBillAction, reopenMessBillAction } from '../money-actions'
+import { MessTabs } from './pick'
 
 const cell = 'h-10 w-full rounded-xl border border-[var(--rule)] bg-white/80 px-3 text-[15px] outline-none focus:border-[var(--accent-ink)]'
 
@@ -40,7 +41,7 @@ export default async function MessBill({ params, searchParams }: PageProps<'/c/[
                     {lines.map((l) => (
                       <tr key={l.student_id} className="border-t border-[var(--rule)] align-middle">
                         <td className="py-2 pr-3">{l.name}<div className="text-xs text-[var(--muted-ink)]">{l.hall}</div></td>
-                        <td className={`${num} pr-3`}>{l.days}</td>
+                        <td className={`${num} pr-3`}>{l.days}{l.rebate_days > 0 && <div className="text-xs text-[var(--muted-ink)]">{l.rebate_days} on leave</div>}</td>
                         <td className="py-2 pr-3">
                           <input type="hidden" name="student" value={l.student_id} />
                           <input name={`amount_${l.student_id}`} type="number" min={0} step="0.01" defaultValue={l.amount} aria-label={`Mess charge for ${l.name}`} className={`${cell} text-right tabular-nums`} disabled={!canFinalise} />
@@ -55,8 +56,9 @@ export default async function MessBill({ params, searchParams }: PageProps<'/c/[
   return (
     <>
       <PageTitle label={`${mess.name} · serves ${mess.halls.join(', ') || 'no hall yet'}`} light="Monthly" bold="mess bill">
-        Each resident starts at {rupees(mess.monthly_rate)} a month, by the day for part months. Change any figure with a reason, then post the bill to dues.
+        Each resident starts at {rupees(mess.monthly_rate)} a month, by the day for part months, less any leave rebate. Change any figure with a reason, then post the bill to dues.
       </PageTitle>
+      <MessTabs cid={cid} messId={messId} current="" />
 
       <form className="mb-8 flex flex-wrap items-center gap-3">
         {messes.length > 1 && <FilterSelect name="mess" label="Mess" value={messId} options={messes.map((m) => ({ value: m.id, label: m.name }))} />}

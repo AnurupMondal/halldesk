@@ -1,0 +1,103 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import type { FormState } from '@/components/form'
+import { asMe } from '@/lib/college'
+import * as hall from '@/lib/hall'
+import * as meals from '@/lib/meals'
+
+const text = (d: FormData, k: string) => String(d.get(k) ?? '').trim()
+const whole = (d: FormData, k: string) => Number(text(d, k))
+
+async function attempt(cid: string, fn: () => Promise<FormState>): Promise<FormState> {
+  try {
+    const result = await fn()
+    revalidatePath(`/c/${cid}`, 'layout')
+    return result
+  } catch (e) {
+    return { error: hall.friendly(e).message }
+  }
+}
+
+export async function saveRulesAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    // Fields for a module that is off are not on the form; keep what is stored for them.
+    const r = await asMe((db) => meals.getRules(db, cid))
+    if (d.has('time_breakfast')) {
+      r.meal_times = {}
+      for (const m of meals.MEALS) {
+        const t = text(d, `time_${m}`)
+        if (t && !/^\d{2}:\d{2}$/.test(t)) return { error: `Enter a time for ${meals.MEAL_NAMES[m].toLowerCase()} like 07:30, or leave it empty if not served` }
+        if (t) r.meal_times[m] = t
+      }
+    }
+    if (d.has('skip_cutoff_hours')) r.skip_cutoff_hours = whole(d, 'skip_cutoff_hours')
+    if (d.has('parent')) r.leave_parent_approval = text(d, 'parent') === 'yes'
+    if (d.has('rebate_min_days')) {
+      r.rebate_min_days = whole(d, 'rebate_min_days')
+      r.rebate_per_day = whole(d, 'rebate_per_day')
+      r.rebate_cap_days = text(d, 'rebate_cap_days') ? whole(d, 'rebate_cap_days') : null
+    }
+    if (!Number.isInteger(r.skip_cutoff_hours) || r.skip_cutoff_hours < 0 || r.skip_cutoff_hours > 48) return { error: 'The skip cutoff must be 0 to 48 hours' }
+    if (!Number.isInteger(r.rebate_min_days) || r.rebate_min_days < 1) return { error: 'The minimum leave for a rebate must be at least one day' }
+    if (!Number.isFinite(r.rebate_per_day) || r.rebate_per_day < 0) return { error: 'The rebate per day must be zero or more' }
+    if (r.rebate_cap_days !== null && (!Number.isInteger(r.rebate_cap_days) || r.rebate_cap_days < 1)) return { error: 'The rebate cap must be a whole number of days, or empty for none' }
+    await asMe((db) => meals.saveRules(db, cid, r))
+    return { ok: 'Rules saved.' }
+  })
+}
+
+export async function saveMenuAction(cid: string, messId: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    await asMe(async (db) => {
+      const before = new Map((await meals.getMenu(db, messId)).map((m) => [`${m.weekday}_${m.meal}`, m.items]))
+      for (const [key, value] of d.entries()) {
+        const m = /^menu_(\d)_(\w+)$/.exec(key)
+        if (!m || String(value).trim() === (before.get(`${m[1]}_${m[2]}`) ?? '')) continue
+        await meals.setMenu(db, messId, Number(m[1]), m[2], String(value))
+      }
+    })
+    return { ok: 'Menu saved. Students see it now.' }
+  })
+}
+
+export async function skipAction(cid: string, day: string, meal: string, skip: boolean): Promise<FormState> {
+  return attempt(cid, async () => { await asMe((db) => meals.setSkip(db, cid, day, meal, skip)); return { ok: skip ? 'Skipped' : 'Back on' } })
+}
+
+export async function rateAction(cid: string, day: string, meal: string, stars: number): Promise<FormState> {
+  return attempt(cid, async () => { await asMe((db) => meals.rateMeal(db, cid, day, meal, stars)); return { ok: 'Thanks' } })
+}
+
+export async function scanAction(cid: string, messId: string, meal: string, code: string) {
+  try {
+    const r = await asMe((db) => meals.scan(db, messId, code, meal))
+    return { ok: true as const, ...r }
+  } catch (e) {
+    return { ok: false as const, error: hall.friendly(e).message }
+  }
+}
+
+// Leave ------------------------------------------------------------------------------------
+
+export async function applyLeaveAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    await asMe((db) => meals.applyLeave(db, cid, text(d, 'from'), text(d, 'to'), text(d, 'reason')))
+    return { ok: 'Leave applied for.' }
+  })
+}
+
+export async function decideLeaveAction(cid: string, id: string, approve: boolean, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    await asMe((db) => meals.decideLeave(db, id, approve, text(d, 'note')))
+    return { ok: approve ? 'Approved.' : 'Rejected.' }
+  })
+}
+
+export async function cancelLeaveAction(cid: string, id: string) {
+  return attempt(cid, async () => { await asMe((db) => meals.cancelLeave(db, id)); return { ok: 'Cancelled.' } })
+}
+
+export async function gateAction(cid: string, id: string, goingOut: boolean) {
+  return attempt(cid, async () => { await asMe((db) => meals.markGate(db, id, goingOut)); return { ok: goingOut ? 'Marked out.' : 'Marked back in.' } })
+}

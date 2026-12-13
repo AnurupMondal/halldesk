@@ -1,0 +1,150 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { pool, withUser } from '@/lib/db'
+import { migrate } from '@/lib/migrate'
+import * as hall from '@/lib/hall'
+import * as money from '@/lib/money'
+import * as meals from '@/lib/meals'
+
+const admin = { id: 'x-admin', name: 'Asha Admin', email: 'asha@example.test' }
+const clerk = { id: 'x-clerk', name: 'Ravi Clerk', email: 'ravi@example.test' }
+const warden = { id: 'x-warden', name: 'Meena Warden', email: 'meena@example.test' }
+const cook = { id: 'x-cook', name: 'Kumar Mess', email: 'kumar@example.test' }
+const kid = { id: 'x-kid', name: 'Anil', email: 'anil@example.test' }
+const kid2 = { id: 'x-kid2', name: 'Bina', email: 'bina@example.test' }
+
+const today = money.today()
+const plus = (n: number) => meals.addDays(today, n)
+const [y, mo] = today.split('-').map(Number)
+const lastMonth = new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 10)
+const lastDim = new Date(Date.UTC(y, mo - 1, 0)).getUTCDate()
+const lm = (d: number) => `${lastMonth.slice(0, 8)}${String(d).padStart(2, '0')}`
+
+let college = '', nilgiri = '', mess = '', anil = '', bina = '', anilCode = ''
+const as = <T>(u: { id: string }, fn: Parameters<typeof withUser<T>>[2]) => withUser(u.id, 'web', fn)
+
+beforeAll(async () => {
+  await pool.query('drop schema if exists public cascade; drop schema if exists app cascade; create schema public;')
+  await migrate(pool)
+  college = await hall.createCollege(admin, 'Meals College')
+  await as(admin, async (db) => {
+    await hall.updateCollege(db, college, { modules: ['mess', 'leave'] })
+    mess = await money.saveMess(db, college, { name: 'Central Mess', monthly_rate: 3100, payee_name: 'Kumar Caterers' })
+    nilgiri = await hall.saveHall(db, college, { name: 'Nilgiri', rent_single: 4000, rent_twin: 3000, amenity_charge: 600, mess_id: mess })
+    await hall.addRooms(db, college, nilgiri, '101', 'twin')
+    anil = (await hall.admitStudent(db, college, { name: 'Anil', email: kid.email, parent_email: 'parent@example.test' })).id
+    bina = (await hall.admitStudent(db, college, { name: 'Bina', email: kid2.email })).id
+  })
+  const add = (u: { id: string; name: string }, role: string, hallId: string | null, messId: string | null = null) =>
+    pool.query(`insert into memberships(college_id, user_id, role, hall_id, mess_id, name) values ($1,$2,$3,$4,$5,$6)`, [college, u.id, role, hallId, messId, u.name])
+  await add(clerk, 'hall_clerk', nilgiri); await add(warden, 'hall_warden', nilgiri); await add(cook, 'mess_manager', null, mess)
+  await add(kid, 'student', null); await add(kid2, 'student', null)
+  await pool.query(`update students set user_id = $1 where id = $2`, [kid.id, anil])
+  await pool.query(`update students set user_id = $1 where id = $2`, [kid2.id, bina])
+  const room = (await pool.query(`select id from rooms where number = '101'`)).rows[0].id
+  // Both have lived here since the start of last month.
+  await pool.query(`insert into allotments(student_id, room_id, start_date) values ($1, $3, $4), ($2, $3, $4)`, [anil, bina, room, lm(1)])
+  anilCode = (await pool.query(`select scan_code from students where id = $1`, [anil])).rows[0].scan_code
+})
+afterAll(() => pool.end())
+
+describe('menu', () => {
+  it('is set by the mess manager only', async () => {
+    await as(cook, (db) => meals.setMenu(db, mess, 1, 'lunch', 'Rice, dal, aloo gobi'))
+    await expect(as(kid, (db) => meals.setMenu(db, mess, 1, 'lunch', 'Pizza'))).rejects.toThrow(/Only the mess manager/)
+    expect(await as(kid, (db) => meals.getMenu(db, mess))).toEqual([{ weekday: 1, meal: 'lunch', items: 'Rice, dal, aloo gobi' }])
+  })
+})
+
+describe('skipping and headcount', () => {
+  it('lets a student skip before the cutoff and not after', async () => {
+    await as(kid, (db) => meals.setSkip(db, college, plus(1), 'lunch', true))
+    await expect(as(kid, (db) => meals.setSkip(db, college, plus(-1), 'lunch', true))).rejects.toThrow(/Too late/)
+    await expect(as(kid, (db) => meals.setSkip(db, college, plus(1), 'brunch', true))).rejects.toThrow(/not served/)
+  })
+
+  it('counts residents less skips', async () => {
+    const rows = await as(cook, (db) => meals.headcount(db, mess, plus(1), 1))
+    expect(rows.map((r) => [r.meal, r.expected])).toEqual([['breakfast', 2], ['lunch', 1], ['snacks', 2], ['dinner', 2]])
+    await expect(as(kid, (db) => meals.headcount(db, mess, plus(1), 1))).rejects.toThrow(/cannot see/)
+  })
+
+  it('shows the student their own week', async () => {
+    const week = await as(kid, (db) => meals.myMeals(db, college, plus(1), 1))
+    expect(week.find((d) => d.meal === 'lunch')).toMatchObject({ skipped: true, away: false })
+  })
+})
+
+describe('counter scan', () => {
+  it('lets each student eat once per meal', async () => {
+    const r = await as(cook, (db) => meals.scan(db, mess, anilCode.toLowerCase(), 'dinner'))
+    expect(r).toMatchObject({ name: 'Anil', hall: 'Nilgiri', room: '101', note: null })
+    await expect(as(cook, (db) => meals.scan(db, mess, anilCode, 'dinner'))).rejects.toThrow(/already had dinner/)
+    await expect(as(cook, (db) => meals.scan(db, mess, 'NOPE1234', 'dinner'))).rejects.toThrow(/not recognised/)
+    await expect(as(kid, (db) => meals.scan(db, mess, anilCode, 'lunch'))).rejects.toThrow(/Only mess staff/)
+  })
+})
+
+describe('leave', () => {
+  let leave = ''
+  it('goes from the student to the warden and takes the student out of headcount', async () => {
+    leave = await as(kid2, (db) => meals.applyLeave(db, college, plus(2), plus(5), 'Sister’s wedding'))
+    await expect(as(kid2, (db) => meals.applyLeave(db, college, plus(4), plus(6), 'Again'))).rejects.toThrow(/already have leave/)
+    await expect(as(clerk, (db) => meals.decideLeave(db, leave, true))).rejects.toThrow(/Only the hall warden/)
+    await expect(as(warden, (db) => meals.decideLeave(db, leave, false))).rejects.toThrow(/reason for rejecting/)
+    await as(warden, (db) => meals.decideLeave(db, leave, true))
+    const rows = await as(cook, (db) => meals.headcount(db, mess, plus(3), 1))
+    expect(rows[0]).toMatchObject({ residents: 2, away: 1, expected: 1 })
+    const [mine] = await as(kid2, (db) => meals.myLeaves(db, college))
+    expect(mine).toMatchObject({ status: 'approved', decided_by: 'Meena Warden' })
+  })
+
+  it('is marked out and in at the gate by the hall office, and cannot be cancelled once out', async () => {
+    await expect(as(kid2, (db) => meals.markGate(db, leave, true))).rejects.toThrow(/Only the hall office/)
+    await expect(as(clerk, (db) => meals.markGate(db, leave, false))).rejects.toThrow(/Mark them out first/)
+    await as(clerk, (db) => meals.markGate(db, leave, true))
+    await expect(as(kid2, (db) => meals.cancelLeave(db, leave))).rejects.toThrow(/already gone out/)
+    await as(clerk, (db) => meals.markGate(db, leave, false))
+  })
+
+  it('waits for a parent when the college asks, and never shows the student the parent’s link', async () => {
+    await pool.query(`update colleges set leave_parent_approval = true where id = $1`, [college])
+    await expect(as(kid2, (db) => meals.applyLeave(db, college, plus(10), plus(11), 'Trip'))).rejects.toThrow(/parent's email/)
+    const id = await as(kid, (db) => meals.applyLeave(db, college, plus(10), plus(11), 'Trip home'))
+    await expect(as(kid, (db) => db.query(`select parent_token from leaves`))).rejects.toThrow(/permission denied/)
+    expect(await as(kid, (db) => meals.parentToken(db, id))).toBeNull()
+    await expect(as(warden, (db) => meals.decideLeave(db, id, true))).rejects.toThrow(/parent to approve first/)
+    const token = (await as(clerk, (db) => meals.parentToken(db, id)))!
+    const c = await pool.connect() // the parent's page has no signed-in user
+    try {
+      expect(await meals.leaveForParent(c, token)).toMatchObject({ student: 'Anil', status: 'awaiting_parent' })
+      await meals.parentDecide(c, token, true)
+      await expect(meals.parentDecide(c, token, true)).rejects.toThrow(/already been decided/)
+    } finally { c.release() }
+    await as(warden, (db) => meals.decideLeave(db, id, true))
+    await pool.query(`update colleges set leave_parent_approval = false where id = $1`, [college])
+  })
+})
+
+describe('rebate', () => {
+  it('takes leave of the minimum length off the mess bill, capped', async () => {
+    await pool.query(`update colleges set rebate_per_day = 100, rebate_min_days = 3, rebate_cap_days = 10 where id = $1`, [college])
+    // Last month: Anil away 5 days (out early on the 4th, back on the 8th), Bina away 2 days (too short), and 12 days later.
+    await pool.query(`
+      insert into leaves (college_id, student_id, hall_id, from_date, to_date, reason, status, out_at, in_at) values
+        ($1, $2, $4, $5, $6, 'Home', 'approved', $7, $8),
+        ($1, $3, $4, $9, $10, 'Short', 'approved', null, null),
+        ($1, $3, $4, $11, $12, 'Long', 'approved', null, null)`,
+      [college, anil, bina, nilgiri, lm(5), lm(8), `${lm(4)} 10:00+05:30`, `${lm(8)} 18:00+05:30`, lm(1), lm(2), lm(10), lm(21)])
+    const lines = await as(cook, (db) => money.messPreview(db, mess, lastMonth))
+    expect(lines.map((l) => [l.name, l.rebate_days, l.amount])).toEqual([['Anil', 5, 2600], ['Bina', 10, 2100]])
+    expect(lastDim).toBeGreaterThan(27)
+  })
+})
+
+describe('ratings', () => {
+  it('accepts a rating for a served meal only', async () => {
+    await expect(as(kid, (db) => meals.rateMeal(db, college, plus(1), 'lunch', 4))).rejects.toThrow(/last three days/)
+    await as(kid, (db) => meals.rateMeal(db, college, plus(-1), 'dinner', 4, 'Good paneer'))
+    expect(await as(cook, (db) => meals.recentRatings(db, mess))).toEqual([expect.objectContaining({ meal: 'dinner', average: 4, comments: ['Good paneer'] })])
+  })
+})

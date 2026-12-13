@@ -69,3 +69,11 @@ it('hides charges tools behind the module switch', async () => {
   expect(on.error).toBe(false)
   expect(on.data[0]).toMatchObject({ name: 'Kavya Iyer', due: 0 })
 })
+
+it('lists mess and leave tools, gated by their modules', async () => {
+  const off = await tool(admin.id, 'list_leaves', { college_id: college })
+  expect(off).toMatchObject({ error: true, data: expect.stringMatching(/switched off/) })
+  await withUser(admin.id, 'web', (db) => hall.updateCollege(db, college, { modules: ['charges', 'leave'] }))
+  const on = await tool(admin.id, 'list_leaves', { college_id: college })
+  expect(on).toMatchObject({ error: false, data: [] })
+})

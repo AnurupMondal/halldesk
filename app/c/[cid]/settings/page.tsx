@@ -7,12 +7,15 @@ import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
 import { listHalls, listPeople, ROLE_NAMES, ROLES } from '@/lib/hall'
 import { listMesses } from '@/lib/money'
+import { getRules, MEAL_NAMES, MEALS } from '@/lib/meals'
 import { addRoomsAction, finishSetup, importRoomsAction, inviteAction, removeMemberAction, saveHallAction, saveModules } from '../actions'
 import { saveChequeLayoutAction, saveMessAction } from '../money-actions'
+import { saveRulesAction } from '../meal-actions'
 
 const STEPS = [
   { key: 'modules', name: 'Modules' },
   { key: 'halls', name: 'Halls and rooms' },
+  { key: 'rules', name: 'Rules' },
   { key: 'people', name: 'People' },
 ] as const
 
@@ -59,6 +62,7 @@ export default async function Settings({ params, searchParams }: PageProps<'/c/[
         </Panel>
       )}
       {step === 'halls' && <HallsStep cid={cid} messOn={on('mess')} />}
+      {step === 'rules' && <RulesStep cid={cid} messOn={on('mess')} leaveOn={on('leave')} />}
       {step === 'people' && <PeopleStep cid={cid} messOn={on('mess')} />}
 
       <div className="mt-8 flex items-center justify-between border-t border-[var(--rule)] pt-6">
@@ -145,6 +149,45 @@ async function HallsStep({ cid, messOn }: { cid: string; messOn: boolean }) {
         </Panel>
       )}
     </div>
+  )
+}
+
+async function RulesStep({ cid, messOn, leaveOn }: { cid: string; messOn: boolean; leaveOn: boolean }) {
+  if (!messOn && !leaveOn) return <Empty>Nothing to set here yet. Rules appear when Mess or Leave is switched on.</Empty>
+  const r = await asMe((db) => getRules(db, cid))
+  return (
+    <Panel>
+      <ActionForm action={saveRulesAction.bind(null, cid)} submit="Save rules">
+        {messOn && (
+          <>
+            <h2 className="text-lg font-semibold">Meals</h2>
+            <p className="-mt-2 text-sm text-[var(--muted-ink)]">When each meal is served. Leave a meal empty if your mess does not serve it.</p>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {MEALS.map((m) => <TextField key={m} label={MEAL_NAMES[m]} name={`time_${m}`} type="time" defaultValue={r.meal_times[m] ?? ''} />)}
+            </div>
+            <TextField label="Students can skip a meal until this many hours before it" name="skip_cutoff_hours" type="number" min={0} max={48} defaultValue={String(r.skip_cutoff_hours)} />
+          </>
+        )}
+        {leaveOn && (
+          <>
+            <h2 className="mt-4 text-lg font-semibold">Leave</h2>
+            <SelectField label="A parent must agree before the warden approves" name="parent" defaultValue={r.leave_parent_approval ? 'yes' : 'no'}
+              options={[{ value: 'no', label: 'No, the warden decides' }, { value: 'yes', label: 'Yes, by an emailed link' }]} />
+          </>
+        )}
+        {messOn && leaveOn && (
+          <>
+            <h2 className="mt-4 text-lg font-semibold">Mess rebate for leave</h2>
+            <p className="-mt-2 text-sm text-[var(--muted-ink)]">Taken off the next mess bill for approved leave. Early or late returns correct it.</p>
+            <div className="grid gap-3 md:grid-cols-3">
+              <TextField label="Only for leave of at least (days)" name="rebate_min_days" type="number" min={1} defaultValue={String(r.rebate_min_days)} />
+              <TextField label="Rebate per day (₹)" name="rebate_per_day" type="number" min={0} step="1" defaultValue={String(r.rebate_per_day)} />
+              <TextField label="At most this many days a month" name="rebate_cap_days" type="number" min={1} defaultValue={r.rebate_cap_days ? String(r.rebate_cap_days) : ''} placeholder="No cap" />
+            </div>
+          </>
+        )}
+      </ActionForm>
+    </Panel>
   )
 }
 

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { withUser } from './db'
 import * as hall from './hall'
 import * as money from './money'
+import * as meals from './meals'
 import { isUuid } from './college'
 
 const id = (what: string) => z.string().refine(isUuid, `${what} must be an id from another tool`).describe(`${what} id`)
@@ -112,6 +113,39 @@ export function buildServer(userId: string) {
   tool('prepare_payout', "Prepare a mess's payout for a month that has ended (hall clerks). A warden approves it in the web app.",
     z.object({ college_id: college, mess_id: id('Mess'), month }),
     async ({ college_id, mess_id, month }, db) => { await needs(db, college_id, 'payouts'); return { payout_id: await money.preparePayout(db, mess_id, month) } })
+
+  // Mess and leave. Gate marking and counter scans need someone physically present, so agents get neither.
+  const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').describe('Date as YYYY-MM-DD')
+  const meal = z.enum(meals.MEALS)
+
+  tool('get_menu', "A mess's weekly menu (weekday 1 = Monday).", z.object({ college_id: college, mess_id: id('Mess') }),
+    async ({ college_id, mess_id }, db) => { await needs(db, college_id, 'mess'); return meals.getMenu(db, mess_id) })
+  tool('set_menu', 'Set the dishes for one weekday and meal (mess manager). Empty text removes it.',
+    z.object({ college_id: college, mess_id: id('Mess'), weekday: z.number().int().min(1).max(7), meal, items: z.string() }),
+    async ({ college_id, mess_id, weekday, meal, items }, db) => { await needs(db, college_id, 'mess'); await meals.setMenu(db, mess_id, weekday, meal, items) })
+  tool('my_meals', "Your meals for the next days as a student: dishes, whether skipped, on leave or eaten, and the skip deadline.",
+    z.object({ college_id: college, days: z.number().int().min(1).max(14).default(7) }),
+    async ({ college_id, days }, db) => { await needs(db, college_id, 'mess'); return meals.myMeals(db, college_id, money.today(), days) })
+  tool('skip_meal', 'Skip a meal, or take the skip back, before the cutoff (students). Does not change the mess bill.',
+    z.object({ college_id: college, day, meal, skip: z.boolean().default(true) }),
+    async ({ college_id, day, meal, skip }, db) => { await needs(db, college_id, 'mess'); await meals.setSkip(db, college_id, day, meal, skip) })
+  tool('headcount', 'Expected diners per meal for the next days at a mess: residents less those on leave less skips.',
+    z.object({ college_id: college, mess_id: id('Mess'), days: z.number().int().min(1).max(14).default(7) }),
+    async ({ college_id, mess_id, days }, db) => { await needs(db, college_id, 'mess'); return meals.headcount(db, mess_id, money.today(), days) })
+  tool('apply_leave', 'Apply for leave as a student. The warden (and a parent, if the college asks) approves it.',
+    z.object({ college_id: college, from: day, to: day, reason: z.string().min(1) }),
+    async ({ college_id, from, to, reason }, db) => { await needs(db, college_id, 'leave'); return { leave_id: await meals.applyLeave(db, college_id, from, to, reason) } })
+  tool('list_leaves', 'Leave you can see: your own as a student, or your halls\' as staff. open_only for undecided or not yet returned.',
+    z.object({ college_id: college, open_only: z.boolean().default(false) }),
+    async ({ college_id, open_only }, db) => {
+      await needs(db, college_id, 'leave')
+      return (await meals.listLeaves(db, college_id, { open: open_only })).map(({ parent_email: _, ...l }) => l)
+    })
+  tool('decide_leave', 'Approve or reject a pending leave (hall warden). A rejection needs a reason.',
+    z.object({ college_id: college, leave_id: id('Leave'), approve: z.boolean(), note: z.string().optional() }),
+    async ({ college_id, leave_id, approve, note }, db) => { await needs(db, college_id, 'leave'); await meals.decideLeave(db, leave_id, approve, note) })
+  tool('cancel_leave', 'Cancel your own leave before you have gone out on it.', z.object({ college_id: college, leave_id: id('Leave') }),
+    async ({ college_id, leave_id }, db) => { await needs(db, college_id, 'leave'); await meals.cancelLeave(db, leave_id) })
 
   return server
 }
