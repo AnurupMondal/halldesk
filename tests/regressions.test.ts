@@ -485,3 +485,34 @@ it('sets a weekly duty roster for the halls you run, within the week', async () 
   await as(clerk, (db) => ro.setRoster(db, week, [{ staff: guard, date: _m.addDays(week, 1), shift: '' }]))
   expect((await as(clerk, (db) => ro.weekShifts(db, college, week))).filter((x) => x.staff_id === guard)).toEqual([{ staff_id: guard, on_date: week, shift: 'night' }])
 })
+
+it('keeps a parcel visible to the desk holding it after the student moves halls, and erases its details from the audit log', async () => {
+  const pc = await import('@/lib/parcels')
+  const st = (await as(admin, (db) => hall.admitStudent(db, college, { name: 'Parcel Pia', email: 'pia@example.test' }))).id
+  const freeIn = async (h: string) => (await pool.query(`select r.id from rooms r where r.hall_id = $1 and not exists (select 1 from allotments a where a.room_id = r.id and a.end_date is null) limit 1`, [h])).rows[0].id
+  const r1 = await freeIn(nilgiri), r2 = await freeIn(other)
+  await as(admin, (db) => hall.allotRoom(db, st, r1))
+  const p = await as(clerk, (db) => pc.logParcel(db, st, 'BlueDart', 'Medicine from the doctor'))
+  await as(admin, (db) => hall.allotRoom(db, st, r2))
+  const seen = (await as(clerk, (db) => pc.listParcels(db, college))).find((x) => x.id === p)
+  expect(seen).toMatchObject({ student: 'Parcel Pia', room: null })
+  await as(clerk, (db) => pc.handOverParcel(db, p))
+  // Erasing stamps erased_at (erase_student also needs the last month billed); the trigger does the rest.
+  await pool.query(`update students set erased_at = now() where id = $1`, [st])
+  const { rows } = await pool.query(`select details::text d from audit_log where entity = 'parcels' and details::text like '%' || $1 || '%'`, [st])
+  expect(rows.length).toBeGreaterThan(0)
+  expect(rows.filter((r) => /BlueDart|Medicine/.test(r.d))).toEqual([])
+})
+
+it('shows a resident only the inspections made since they moved into the room', async () => {
+  const st = (await as(admin, (db) => hall.admitStudent(db, college, { name: 'New Nia', email: 'nia@example.test' }))).id
+  await pool.query(`insert into "user" (id, name, email) values ('r-nia', 'Nia', 'nia@example.test') on conflict do nothing`)
+  await pool.query(`update students set user_id = 'r-nia' where id = $1`, [st])
+  const room = (await pool.query(`select r.id from rooms r where r.hall_id = $1 and not exists (select 1 from allotments a where a.room_id = r.id and a.end_date is null) limit 1`, [nilgiri])).rows[0].id
+  await as(clerk, (db) => hall.inspectRoom(db, room, 2, 'Heater under the previous occupant’s bed'))
+  await pool.query(`update room_inspections set on_date = app.today() - 3 where room_id = $1`, [room])
+  await as(admin, (db) => hall.allotRoom(db, st, room))
+  expect(await as({ id: 'r-nia' } as never, (db) => hall.listInspections(db, room))).toEqual([])
+  await as(clerk, (db) => hall.inspectRoom(db, room, 5, 'Spotless'))
+  expect((await as({ id: 'r-nia' } as never, (db) => hall.listInspections(db, room))).map((i) => i.note)).toEqual(['Spotless'])
+})
