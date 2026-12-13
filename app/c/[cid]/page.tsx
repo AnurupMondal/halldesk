@@ -3,7 +3,9 @@ import { redirect } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
 import { Empty, Fact, PageTitle, Panel, Stat } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
-import { listStudents, occupancy, ROLE_NAMES } from '@/lib/hall'
+import { listRoomRequests, listStudents, occupancy, ROLE_NAMES } from '@/lib/hall'
+import { ActionForm, TextArea, TextField } from '@/components/form'
+import { requestRoomAction, withdrawRoomAction } from './actions'
 import { MODULES } from '@/lib/modules'
 import { DuesPanel } from '@/components/dues-panel'
 import { listMesses, listPayments, studentDues } from '@/lib/money'
@@ -38,13 +40,14 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
   }
 
   if (!isStaff) {
-    const { me, dues, payments, notices, complaints } = await asMe(async (db) => {
+    const { me, dues, payments, notices, complaints, request } = await asMe(async (db) => {
       const [me] = await listStudents(db, cid)
       const money = me && on('charges') ? { dues: await studentDues(db, me.id), payments: await listPayments(db, me.id) } : { dues: null, payments: [] }
       return {
         me, ...money,
         notices: on('hall_life') ? (await listNotices(db, cid)).slice(0, 4) : [],
         complaints: on('complaints') ? await listComplaints(db, cid, { status: 'active' }) : [],
+        request: (await listRoomRequests(db, cid))[0],
       }
     })
     return (
@@ -60,6 +63,22 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
                 <Fact label="Hall">{me.hall}</Fact>
                 <Fact label="Room">{me.room}</Fact>
                 <div className="mt-4"><GlassButton asChild size="md"><Link href={`/c/${cid}/students/${me.id}/letter`}>Allotment letter</Link></GlassButton></div>
+                {request ? (
+                  <div className="mt-5 border-t border-[var(--rule)] pt-4 text-[15px]">
+                    <p className="mono-label mb-1">Room change · {request.status === 'pending' ? 'waiting for the warden' : 'approved, the hall office will move you'}</p>
+                    <p>{request.wants}</p>
+                    {request.note && <p className="text-sm text-[var(--muted-ink)]">Warden: {request.note}</p>}
+                    <div className="mt-3"><ActionForm action={withdrawRoomAction.bind(null, cid, request.id)} submit="Withdraw request" tone="plain" /></div>
+                  </div>
+                ) : (
+                  <details className="mt-5 border-t border-[var(--rule)] pt-4">
+                    <summary className="cursor-pointer text-sm font-medium">Ask to change room</summary>
+                    <ActionForm action={requestRoomAction.bind(null, cid)} submit="Send to the warden" className="mt-3 grid gap-3">
+                      <TextField label="What would you like?" name="wants" placeholder="A single room, a ground floor room, to share with…" maxLength={200} required />
+                      <TextArea label="Why" name="reason" maxLength={1000} required />
+                    </ActionForm>
+                  </details>
+                )}
               </>
             ) : <Empty>You have not been allotted a room yet. The hall office will do this.</Empty>}
           </Panel>

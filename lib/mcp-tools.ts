@@ -32,7 +32,7 @@ export function buildServer(userId: string) {
   // caller's own row-level security.
   const owners: Record<string, [table: string, what: string]> = {
     student_id: ['students', 'student'], hall_id: ['halls', 'hall'], mess_id: ['messes', 'mess'], room_id: ['rooms', 'room'],
-    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'],
+    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'],
   }
   const belongs = async (args: Record<string, unknown>, db: Parameters<Parameters<typeof withUser>[2]>[0]) => {
     if (typeof args.college_id !== 'string') return
@@ -76,6 +76,15 @@ export function buildServer(userId: string) {
   tool('allot_room', 'Allot a room to a student. If they already have one, they move: the old allotment ends today.',
     z.object({ college_id: college, student_id: id('Student'), room_id: id('Room') }),
     async ({ student_id, room_id }, db) => { await hall.allotRoom(db, student_id, room_id); return { ok: true } })
+  tool('request_room_change', 'As a resident, ask the warden to move you to another room, saying what you want and why.',
+    z.object({ college_id: college, wants: z.string().min(1).max(200), reason: z.string().min(1).max(1000) }),
+    async ({ college_id, wants, reason }, db) => ({ request_id: await hall.requestRoomChange(db, college_id, wants, reason) }))
+  tool('list_room_requests', 'Room change requests you can see: open ones (pending or approved), or all with all=true.',
+    z.object({ college_id: college, all: z.boolean().optional() }),
+    ({ college_id, all }, db) => hall.listRoomRequests(db, college_id, { all }))
+  tool('decide_room_request', 'Approve or decline a pending room change request (wardens). A reason is needed to decline. Approving does not move anyone: allot_room does.',
+    z.object({ college_id: college, request_id: id('Room change request'), approve: z.boolean(), note: z.string().max(500).optional() }),
+    async ({ request_id, approve, note }, db) => { await hall.decideRoomRequest(db, request_id, approve, note ?? ''); return { ok: true } })
   tool('vacate_room', "End a student's current allotment today.", z.object({ college_id: college, student_id: id('Student') }),
     async ({ student_id }, db) => { await hall.vacateRoom(db, student_id); return { ok: true } })
   tool('occupancy', 'Beds, occupied and vacant per hall and in total.', z.object({ college_id: college }),

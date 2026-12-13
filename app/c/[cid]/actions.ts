@@ -175,3 +175,26 @@ export async function vacateAction(cid: string, studentId: string) {
     return { ok: 'Room vacated.' }
   })
 }
+
+export async function requestRoomAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    if (!text(d, 'wants')) return { error: 'Say what you would like instead' }
+    if (!text(d, 'reason')) return { error: 'Give a reason' }
+    await asMe((db) => hall.requestRoomChange(db, cid, text(d, 'wants'), text(d, 'reason')))
+    return { ok: 'Sent to the warden.' }
+  })
+}
+
+export async function decideRoomAction(cid: string, id: string, approve: boolean, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    await asMe((db) => hall.decideRoomRequest(db, id, approve, text(d, 'note')))
+    return { ok: approve ? 'Approved. The hall office can now move them.' : 'Declined.' }
+  })
+}
+
+export async function withdrawRoomAction(cid: string, id: string) {
+  return attempt(cid, async () => {
+    await asMe((db) => hall.withdrawRoomRequest(db, id))
+    return { ok: 'Withdrawn.' }
+  })
+}

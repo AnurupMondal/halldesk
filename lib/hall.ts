@@ -289,3 +289,26 @@ export function friendly(e: unknown): Error {
   }
   return e instanceof Error ? e : new Error(String(e))
 }
+
+// Room change requests ------------------------------------------------------------------
+
+export type RoomRequest = {
+  id: string; student_id: string; student: string; hall: string; room: string | null; wants: string; reason: string
+  status: 'pending' | 'approved' | 'declined' | 'withdrawn' | 'done'; note: string | null; created_at: Date; decided_at: Date | null; can_decide: boolean
+}
+/** Room change requests the caller may see; open ones (pending, approved) unless `all`. */
+export async function listRoomRequests(db: Db, collegeId: string, opts: { all?: boolean } = {}) {
+  const { rows } = await db.query(`
+    select q.id, q.student_id, s.name as student, h.name as hall, r.number as room, q.wants, q.reason, q.status, q.note, q.created_at, q.decided_at,
+           q.status = 'pending' and (app.has_role(q.college_id, array['admin', 'controlling_warden']) or app.has_hall_role(q.college_id, q.hall_id, array['hall_warden'])) as can_decide
+    from room_requests q join students s on s.id = q.student_id join halls h on h.id = q.hall_id
+    left join allotments a on a.student_id = q.student_id and a.end_date is null left join rooms r on r.id = a.room_id
+    where q.college_id = $1 and ($2 or q.status in ('pending', 'approved'))
+    order by q.status = 'pending' desc, q.created_at desc limit 200`, [collegeId, !!opts.all])
+  return rows as RoomRequest[]
+}
+const callH = async <T>(p: Promise<T>) => { try { return await p } catch (e) { throw friendly(e) } }
+export const requestRoomChange = async (db: Db, collegeId: string, wants: string, reason: string) =>
+  (await callH(db.query(`select app.request_room_change($1, $2, $3) as id`, [collegeId, wants, reason]))).rows[0].id as string
+export const decideRoomRequest = (db: Db, id: string, approve: boolean, note: string) => callH(db.query(`select app.decide_room_request($1, $2, $3)`, [id, approve, note]))
+export const withdrawRoomRequest = (db: Db, id: string) => callH(db.query(`select app.withdraw_room_request($1)`, [id]))

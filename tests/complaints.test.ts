@@ -124,3 +124,22 @@ describe('needs attention', () => {
     expect(count(await as(warden, (db) => todo(db, college, (k) => k !== 'complaints')))).toBe(0)
   })
 })
+
+describe('room change requests', () => {
+  it('go from the student to the warden, and close when the office moves them', async () => {
+    const id = await as(kid, (db) => hall.requestRoomChange(db, college, 'A single room', 'Exams; my roommate keeps late hours'))
+    await expect(as(kid, (db) => hall.requestRoomChange(db, college, 'Anything', 'Again'))).rejects.toThrow(/already have a request/)
+    expect(await as(other, (db) => hall.listRoomRequests(db, college))).toEqual([])
+    const [seen] = await as(clerk, (db) => hall.listRoomRequests(db, college))
+    expect(seen).toMatchObject({ student: 'Anil', wants: 'A single room', can_decide: false })
+    await expect(as(clerk, (db) => hall.decideRoomRequest(db, id, true, ''))).rejects.toThrow(/Only a warden/)
+    await expect(as(warden, (db) => hall.decideRoomRequest(db, id, false, ''))).rejects.toThrow(/Say why/)
+    await as(warden, (db) => hall.decideRoomRequest(db, id, true, 'Room 102 frees up on Monday'))
+    const h = (await pool.query(`select hall_id from rooms where number = '101'`)).rows[0].hall_id
+    await as(admin, (db) => hall.addRooms(db, college, h, '102', 'single'))
+    const single = (await pool.query(`select id from rooms where number = '102'`)).rows[0].id
+    const anil = (await pool.query(`select id from students where user_id = $1`, [kid.id])).rows[0].id
+    await as(clerk, (db) => hall.allotRoom(db, anil, single))
+    expect((await as(kid, (db) => hall.listRoomRequests(db, college, { all: true })))[0]).toMatchObject({ status: 'done', room: '102' })
+  })
+})

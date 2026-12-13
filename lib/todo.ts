@@ -12,6 +12,8 @@ export async function todo(db: Db, collegeId: string, on: (key: string) => boole
   const add = (count: number, label: string, note: string, path: string) => {
     if (count > 0) items.push({ label, count, note, href: `/c/${collegeId}${path}` })
   }
+  add(await n(`select count(*) n from room_requests where college_id = $1 and status = 'pending'`), 'Room changes to decide', 'students asking to move', '/students')
+  add(await n(`select count(*) n from room_requests where college_id = $1 and status = 'approved'`), 'Room moves to make', 'approved, waiting for a new room', '/students')
   if (on('leave')) {
     add(await n(`select count(*) n from leaves where college_id = $1 and status = 'pending'`), 'Leave to decide', 'waiting for a warden', '/leave')
     add(await n(`select count(*) n from leaves where college_id = $1 and status = 'approved' and out_at is not null and in_at is null and to_date < app.today()`),

@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
-import { ActionForm, FileField } from '@/components/form'
+import { ActionForm, FileField, TextField } from '@/components/form'
 import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
-import { listHalls, listStudents } from '@/lib/hall'
-import { importStudentsAction } from '../actions'
+import { listHalls, listRoomRequests, listStudents } from '@/lib/hall'
+import { decideRoomAction, importStudentsAction } from '../actions'
 
 export default async function Students({ params, searchParams }: PageProps<'/c/[cid]/students'>) {
   const { cid } = await params
@@ -14,7 +14,7 @@ export default async function Students({ params, searchParams }: PageProps<'/c/[
   const hallId = typeof sp.hall === 'string' && sp.hall ? sp.hall : undefined
   const { isStaff, canAdmit } = await loadCollege(cid)
   if (!isStaff) notFound()
-  const { students, halls } = await asMe(async (db) => ({ students: await listStudents(db, cid, { q, hallId }), halls: await listHalls(db, cid) }))
+  const { students, halls, requests } = await asMe(async (db) => ({ students: await listStudents(db, cid, { q, hallId }), halls: await listHalls(db, cid), requests: await listRoomRequests(db, cid) }))
 
   return (
     <>
@@ -29,6 +29,31 @@ export default async function Students({ params, searchParams }: PageProps<'/c/[
         <GlassButton type="submit" size="lg">Search</GlassButton>
         {canAdmit && <GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white"><Link href={`/c/${cid}/students/new`}>Admit a student</Link></GlassButton>}
       </form>
+
+      {requests.length > 0 && (
+        <Panel title="Room change requests" className="mb-6">
+          {requests.map((r) => (
+            <div key={r.id} className="grid gap-3 border-t border-[var(--rule)] py-4 first:border-t-0 md:grid-cols-[1fr_auto] md:items-start">
+              <div>
+                <Link href={`/c/${cid}/students/${r.student_id}`} className="font-medium hover:text-[var(--accent-ink)]">{r.student}</Link>
+                <span className="text-sm text-[var(--muted-ink)]"> · {r.hall}{r.room ? ` ${r.room}` : ''} · {new Date(r.created_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</span>
+                <p className="mt-1 text-[15px]">Wants: {r.wants}</p>
+                <p className="text-sm text-[var(--muted-ink)]">{r.reason}</p>
+              </div>
+              {r.can_decide ? (
+                <div className="flex flex-wrap items-start gap-2">
+                  <ActionForm action={decideRoomAction.bind(null, cid, r.id, true)} submit="Approve" className="flex gap-2" />
+                  <ActionForm action={decideRoomAction.bind(null, cid, r.id, false)} submit="Decline" tone="plain" className="flex flex-wrap items-end gap-2">
+                    <TextField label="Why not" name="note" className="w-44" />
+                  </ActionForm>
+                </div>
+              ) : r.status === 'approved' ? (
+                <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${r.student_id}`}>Approved · move them</Link></GlassButton>
+              ) : <span className="mono-label">waiting for the warden</span>}
+            </div>
+          ))}
+        </Panel>
+      )}
 
       <Panel>
         {students.length ? (
