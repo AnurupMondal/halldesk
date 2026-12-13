@@ -20,7 +20,9 @@ export default async function Occupancy({ params }: PageProps<'/c/[cid]/occupanc
 
   return (
     <>
-      <PageTitle label={hallIds.length ? 'Your hall' : 'All halls'} light="Room" bold="occupancy" />
+      <PageTitle label={hallIds.length ? 'Your hall' : 'All halls'} light="Room" bold="occupancy">
+        <Link href={`/c/${cid}/upkeep`} className="text-[var(--accent-ink)]">Preventive upkeep: water tanks, coolers, fire safety →</Link>
+      </PageTitle>
       {!hallIds.length && (
         <div className={`mb-8 grid gap-4 ${o.total.out_beds ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}>
           <Stat label="Rooms" value={o.total.rooms} />

@@ -40,7 +40,7 @@ screen, bill and agent tool.
 
 | Module | What it covers |
 | --- | --- |
-| Admission and allotment | Online applications by a shareable link (applicant signs in, office admits or declines; admitting links their account); Admit students, allot rooms (capacity enforced), allotment letters, room history, occupancy, room change requests, vacating several rooms at once, no-dues certificates, printable hall ID cards with the mess QR, students download their own data, admin erases a former student's personal details, student CSV export, rooms taken out of service for repairs (not allotted, not counted vacant), printable morning report per hall (roll call, late back, guests, visitors, open complaints, meals) |
+| Admission and allotment | Online applications by a shareable link (applicant signs in, office admits or declines; admitting links their account); Admit students, allot rooms (capacity enforced), allotment letters, room history, occupancy, room change requests, vacating several rooms at once, no-dues certificates, printable hall ID cards with the mess QR, students download their own data, admin erases a former student's personal details, student CSV export, rooms taken out of service for repairs (not allotted, not counted vacant), preventive upkeep schedule per hall (water tanks, coolers, fire checks: due dates, overdue in Needs attention, a log of who did what), printable morning report per hall (roll call, late back, guests, visitors, open complaints, meals) |
 | Charges and payments | Rent, amenity and mess charges, monthly bill run, payments at the office, numbered receipts, oldest dues cleared first |
 | Mess | Catering tenders (bids by monthly and plate rate, caterers' shared scorecard links, award or cancel); store register (receipts with bill amounts and issues, balance, 7-day use, days left, low-stock warning, grocery spend and cost a plate this month); full-screen entrance display (today's menu, meal on now, expected and served, refreshes itself); Plates by diet (veg, non-veg, Jain, vegan) for the cook; Weekly menu, meal skipping until a cutoff, QR scan at the counter, 7-day headcount, ratings, extras and guest meals, monthly mess bill (fixed monthly rate with leave rebate, or per meal) |
 | Leave and gate pass | Leave with optional parent approval by link, warden approval, out and back in at the office, automatic meal skips and rebate, night roll call with absentees flagged, late-entry register (student told, three in 30 days marked), a 30-day read-only page for parents (room, dues, leave, nights absent, late entries) |
@@ -70,7 +70,7 @@ agent can do what its owner can do and nothing more; the **AI agents** page list
 agents. Voting and sharing a scorecard are kept to the web app, because they need the person
 themselves.
 
-Tools (76, listed on the **AI agents** page): colleges, halls, rooms and rooms out of service,
+Tools (78, listed on the **AI agents** page): colleges, halls, rooms and rooms out of service, hall upkeep,
 students, admission and online applications, allotment, occupancy, needs attention, audit log, dues,
 bills, payments and receipts, messes and mess bills, collections and payouts, menu, meals and skips,
 headcount, the mess store, leave, roll call and late entries, complaints, worker assignment and

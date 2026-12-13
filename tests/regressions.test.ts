@@ -395,3 +395,18 @@ it('flags any student record with the applicant’s email, linked to another acc
   await pool.query(`update students set user_id = 'r-mira2' where id = $1`, [id])
   expect((await as({ id: 'r-mira' } as never, (db) => apps.applicationForm(db, 'tok-seven')))!.blocked).toBe('record')
 })
+
+it('keeps a hall upkeep schedule: hall staff only, due dates, done moves it on', async () => {
+  const up = await import('@/lib/upkeep')
+  const t0 = (await pool.query(`select app.today()::text d`)).rows[0].d as string
+  const ago = (await pool.query(`select (app.today() - 100)::text d`)).rows[0].d as string
+  const tank = await as(admin, (db) => up.addUpkeep(db, nilgiri, 'Clean water tank', 90, ago))
+  await expect(as(admin, (db) => up.addUpkeep(db, nilgiri, 'Future', 30, '2999-01-01'))).rejects.toThrow(/future/)
+  await expect(as({ id: 'r-nobody' } as never, (db) => up.addUpkeep(db, nilgiri, 'Sneaky', 30, null))).rejects.toThrow(/warden or clerk/)
+  let [t] = (await as(admin, (db) => up.listUpkeep(db, college))).filter((x) => x.id === tank)
+  expect(t.days_left).toBe(-10)
+  await as(admin, (db) => up.logUpkeep(db, tank, t0, 'Done by the plumber'))
+  ;[t] = (await as(admin, (db) => up.listUpkeep(db, college))).filter((x) => x.id === tank)
+  expect([t.last_done, t.days_left]).toEqual([t0, 90])
+  expect(await as({ id: 'r-nobody' } as never, (db) => up.listUpkeep(db, college))).toEqual([])
+})

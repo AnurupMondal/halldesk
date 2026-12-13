@@ -14,6 +14,8 @@ export async function todo(db: Db, collegeId: string, on: (key: string) => boole
   }
   add(await n(`select count(*) n from stock_items i where college_id = $1 and low_at is not null and app.has_role(i.college_id, array['admin', 'mess_manager'])
     and (select coalesce(sum(qty), 0) from stock_moves m where m.item_id = i.id) <= low_at`), 'Store items running low', 'at or below their low mark', '/mess/stock')
+  add(await n(`select count(*) n from upkeep_tasks t where college_id = $1 and app.runs_hall(t.college_id, t.hall_id)
+    and (t.last_done is null or t.last_done + t.every_days <= app.today())`), 'Upkeep due', 'hall jobs due or overdue', '/upkeep')
   add(await n(`select count(*) n from applications a where college_id = $1 and status = 'pending' and app.has_role(a.college_id, array['admin', 'hall_clerk'])`), 'Applications to decide', 'new students asking for a seat', '/students')
   add(await n(`select count(*) n from room_requests q where college_id = $1 and status = 'pending' and (app.has_role(q.college_id, array['admin', 'controlling_warden']) or app.has_hall_role(q.college_id, q.hall_id, array['hall_warden']))`), 'Room changes to decide', 'students asking to move', '/students')
   add(await n(`select count(*) n from room_requests where college_id = $1 and status = 'approved'`), 'Room moves to make', 'approved, waiting for a new room', '/students')

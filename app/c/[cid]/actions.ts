@@ -9,6 +9,8 @@ import * as hall from '@/lib/hall'
 import { markUpdatesRead } from '@/lib/updates'
 import { makeParentLink, revokeParentLink } from '@/lib/parent'
 import { decideApplication, setApplications } from '@/lib/applications'
+import * as upkeep from '@/lib/upkeep'
+import { today } from '@/lib/money'
 import { MODULES } from '@/lib/modules'
 
 const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
@@ -308,6 +310,29 @@ export async function addRoomItemAction(cid: string, roomId: string, _: FormStat
 export async function removeRoomItemAction(cid: string, id: string) {
   return attempt(cid, async () => {
     await asMe((db) => hall.removeRoomItem(db, id))
+    return { ok: 'Removed.' }
+  })
+}
+
+export async function addUpkeepAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const every = Number(text(d, 'every_days'))
+    if (!text(d, 'hall') || !text(d, 'name') || !Number.isInteger(every) || every < 1 || every > 730) return { error: 'Choose the hall, name the job and say how often (1 to 730 days)' }
+    await asMe((db) => upkeep.addUpkeep(db, text(d, 'hall'), text(d, 'name'), every, text(d, 'last_done') || null))
+    return { ok: 'Added.' }
+  })
+}
+
+export async function logUpkeepAction(cid: string, taskId: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    await asMe((db) => upkeep.logUpkeep(db, taskId, text(d, 'done_on') || today(), text(d, 'note')))
+    return { ok: 'Recorded as done.' }
+  })
+}
+
+export async function removeUpkeepAction(cid: string, taskId: string) {
+  return attempt(cid, async () => {
+    await asMe((db) => upkeep.removeUpkeep(db, taskId))
     return { ok: 'Removed.' }
   })
 }

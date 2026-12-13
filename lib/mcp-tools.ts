@@ -32,7 +32,7 @@ export function buildServer(userId: string, catalog?: { name: string; descriptio
   // caller's own row-level security.
   const owners: Record<string, [table: string, what: string]> = {
     student_id: ['students', 'student'], hall_id: ['halls', 'hall'], mess_id: ['messes', 'mess'], room_id: ['rooms', 'room'],
-    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'], guest_room_id: ['guest_rooms', 'guest room'], booking_id: ['guest_bookings', 'guest room booking'], notice_id: ['notices', 'notice'], application_id: ['applications', 'application'], item_id: ['stock_items', 'stock item'], tender_id: ['tenders', 'tender'],
+    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'], guest_room_id: ['guest_rooms', 'guest room'], booking_id: ['guest_bookings', 'guest room booking'], notice_id: ['notices', 'notice'], application_id: ['applications', 'application'], item_id: ['stock_items', 'stock item'], tender_id: ['tenders', 'tender'], upkeep_id: ['upkeep_tasks', 'upkeep job'],
   }
   const belongs = async (args: Record<string, unknown>, db: Parameters<Parameters<typeof withUser>[2]>[0]) => {
     if (typeof args.college_id !== 'string') return
@@ -91,6 +91,12 @@ export function buildServer(userId: string, catalog?: { name: string; descriptio
   tool('record_stock', 'As the mess manager, record groceries received (positive quantity) or issued to the kitchen (negative), optionally for a date in the last month. An issue may not take the balance below zero.',
     z.object({ college_id: college, item_id: id('Stock item'), quantity: z.number().refine((n) => n !== 0, 'Not zero'), note: z.string().max(200).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), bill_amount: z.number().min(0).optional().describe('Rupees paid, for a receipt') }),
     async ({ college_id, item_id, quantity, note, date, bill_amount }, db) => { await needs(db, college_id, 'mess'); const st = await import('./stock'); return { entry_id: await st.moveStock(db, item_id, quantity, note ?? '', date ?? (await import('./money')).today(), bill_amount ?? null) } })
+  tool('list_upkeep', 'Preventive upkeep jobs in the halls you run (water tanks, coolers, fire checks), most overdue first, with when each was last done and is next due.',
+    z.object({ college_id: college }),
+    async ({ college_id }, db) => (await import('./upkeep')).listUpkeep(db, college_id))
+  tool('record_upkeep', 'Record an upkeep job as done (today unless a date in the last two months is given), as the hall warden, clerk or admin.',
+    z.object({ college_id: college, upkeep_id: id('Upkeep job'), done_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), note: z.string().max(200).optional() }),
+    async ({ upkeep_id, done_on, note }, db) => { const { today } = await import('./money'); await (await import('./upkeep')).logUpkeep(db, upkeep_id, done_on ?? today(), note ?? ''); return { ok: true } })
   tool('list_tenders', 'Catering tenders for the college with their bids, cheapest first (the admin and controlling warden).',
     z.object({ college_id: college }),
     async ({ college_id }, db) => { await needs(db, college_id, 'mess'); return (await import('./tenders')).listTenders(db, college_id) })
