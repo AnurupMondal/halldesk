@@ -332,3 +332,23 @@ it('tells an applicant up front when the office already has their record', async
   expect((await as({ id: 'r-kavi' } as never, (db) => apps.applicationForm(db, 'tok-six')))!.blocked).toBe('record')
   expect((await as(admin, (db) => apps.applicationForm(db, 'tok-six')))!.blocked).toBe('staff')
 })
+
+it('does not count a same-hall move as a move in and out, and erasing redacts emergency details from the audit log', async () => {
+  const { monthActivity } = await import('@/lib/month')
+  const h = (await pool.query(`select id from halls where college_id = $1 and name = 'Other'`, [college])).rows[0].id
+  const { id } = await as(admin, (db) => hall.admitStudent(db, college, { name: 'Lata', email: 'lata@example.test' }))
+  await as(admin, (db) => hall.addRooms(db, college, h, '892-893', 'single'))
+  const rooms = (await pool.query(`select id, number from rooms where hall_id = $1 and number in ('892', '893') order by number`, [h])).rows
+  const first = (await pool.query(`select to_char(date_trunc('month', current_date), 'YYYY-MM-DD') d`)).rows[0].d
+  const before = (await as(admin, (db) => monthActivity(db, college, first, [h])))[0]
+  await as(admin, (db) => hall.allotRoom(db, id, rooms[0].id))
+  await as(admin, (db) => hall.allotRoom(db, id, rooms[1].id))
+  const after = (await as(admin, (db) => monthActivity(db, college, first, [h])))[0]
+  expect([after.moved_in! - before.moved_in!, after.moved_out! - before.moved_out!]).toEqual([1, 0])
+  const base = { name: 'Lata', contact_number: '', permanent_address: '', parent_email: '', admission_note_ref: '' }
+  await as(admin, (db) => hall.updateStudent(db, college, id, { ...base, blood_group: 'AB-', emergency_contact: 'Uncle Mohan 99999 11111' }))
+  await as(admin, (db) => hall.vacateRoom(db, id))
+  await pool.query(`insert into bill_runs (college_id, hall_id, month, finalised_by) values ($1, $2, date_trunc('month', current_date)::date, 'r-admin') on conflict do nothing`, [college, h]).catch(() => {})
+  await as(admin, (db) => hall.eraseStudent(db, id))
+  expect((await pool.query(`select count(*)::int n from audit_log where details::text like '%Uncle Mohan%' or details::text like '%AB-%'`)).rows[0].n).toBe(0)
+})
