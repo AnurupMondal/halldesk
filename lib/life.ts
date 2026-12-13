@@ -106,7 +106,7 @@ const ELECTION = `
   e.id, e.title, e.hall_id, e.mess_id, e.opens_at, e.closes_at,
   coalesce(h.name, m.name || ' committee', 'Whole college') as scope,
   case when now() < e.opens_at then 'upcoming' when now() < e.closes_at then 'open' else 'closed' end as state,
-  app.can_run_election(e.college_id, e.hall_id) as can_run, app.may_vote(e, app.my_student(e.college_id)) as can_vote`
+  app.can_run_election(e.college_id, e.hall_id) as can_run, app.can_i_vote(e.id) as can_vote`
 
 export async function listElections(db: Db, collegeId: string) {
   const { rows } = await db.query(`

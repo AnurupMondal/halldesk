@@ -70,7 +70,7 @@ export async function myMeals(db: Db, collegeId: string, from = today(), n = 7) 
       where h.mess_id is not null and a.start_date <= d.d and (a.end_date is null or a.end_date > d.d))
     select to_char(e.d, 'YYYY-MM-DD') as day, m.key as meal,
            exists (select 1 from skips k, me where k.student_id = me.id and k.day = e.d and k.meal = m.key) as skipped,
-           app.is_away((select id from me), e.d) as away,
+           app.am_i_away($1, e.d) as away,
            app.skip_deadline($1, e.d, m.key) as deadline,
            exists (select 1 from scans s, me where s.student_id = me.id and s.day = e.d and s.meal = m.key) as scanned,
            (select items from menus x where x.mess_id = e.mess_id and x.weekday = extract(isodow from e.d) and x.meal = m.key) as items,

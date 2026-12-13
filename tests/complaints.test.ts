@@ -78,3 +78,17 @@ describe('action taken reports', () => {
     await expect(pool.query(`update atrs set body = 'edited'`)).rejects.toThrow(/append-only|cannot/i)
   })
 })
+
+describe('review fixes', () => {
+  it('stops staff from re-pointing a student record at their own account', async () => {
+    await expect(as(clerk, (db) => db.query(`update students set user_id = $1 where user_id = $2`, [clerk.id, kid.id]))).rejects.toThrow(/cannot be changed/)
+    expect((await as(clerk, (db) => complaints.listComplaints(db, college))).map((c) => c.category)).not.toContain('staff')
+  })
+  it('refuses a photo with no type', async () => {
+    await expect(as(kid, (db) => complaints.fileComplaint(db, college, { category: 'repair', title: 'x', photo: Buffer.from('x') }))).rejects.toThrow()
+  })
+  it('keeps unchecked helpers away from app_user', async () => {
+    for (const q of [`select * from app.residents(gen_random_uuid(), current_date)`, `select app.student_hall(gen_random_uuid())`, `select app.is_away(gen_random_uuid(), current_date)`, `select app.rebate_days(gen_random_uuid(), current_date)`])
+      await expect(as(kid, (db) => db.query(q))).rejects.toThrow(/permission denied/)
+  })
+})

@@ -17,14 +17,14 @@ export type Complaint = {
 }
 
 const COLUMNS = `
-  x.id, s.name as student, x.student_id, h.name as hall, x.category, x.title, x.details, x.photo is not null as has_photo,
+  x.id, coalesce(s.name, 'Former resident') as student, x.student_id, h.name as hall, x.category, x.title, x.details, x.photo is not null as has_photo,
   x.status, x.created_at, x.closed_at, (s.user_id is not distinct from app.uid()) as mine,
   (select r.number from allotments a join rooms r on r.id = a.room_id where a.student_id = x.student_id and a.end_date is null) as room,
   (select count(*)::int from atrs t where t.complaint_id = x.id) as atrs`
 
 export async function listComplaints(db: Db, collegeId: string, opts: { status?: Status | 'active' } = {}) {
   const { rows } = await db.query(`
-    select ${COLUMNS} from complaints x join students s on s.id = x.student_id join halls h on h.id = x.hall_id
+    select ${COLUMNS} from complaints x left join students s on s.id = x.student_id join halls h on h.id = x.hall_id
     where x.college_id = $1 and ($2::text is null or ($2 = 'active' and x.status <> 'closed') or x.status = $2)
     order by (x.status = 'closed'), x.created_at desc limit 300`, [collegeId, opts.status ?? null])
   return rows as Complaint[]
@@ -33,7 +33,7 @@ export async function listComplaints(db: Db, collegeId: string, opts: { status?:
 export async function getComplaint(db: Db, id: string) {
   const { rows } = await db.query(`
     select ${COLUMNS}, x.college_id, app.can_answer_complaint(x) as can_answer
-    from complaints x join students s on s.id = x.student_id join halls h on h.id = x.hall_id where x.id = $1`, [id])
+    from complaints x left join students s on s.id = x.student_id join halls h on h.id = x.hall_id where x.id = $1`, [id])
   if (!rows[0]) return undefined
   const { rows: atrs } = await db.query(`
     select id, body, status_after, created_at, app.person_name(college_id, created_by) as by

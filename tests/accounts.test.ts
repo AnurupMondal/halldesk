@@ -48,6 +48,7 @@ describe('payroll', () => {
     expect(r).toMatchObject({ total: 18000, prepared_by: 'Ravi Clerk', approved_by: 'Meena Warden' })
     await expect(as(clerk, (db) => accounts.discardPayroll(db, run, 'oops'))).rejects.toThrow(/approved payroll/)
     await expect(pool.query(`update payroll_lines set amount = 1`)).rejects.toThrow()
+    await expect(as(clerk, (db) => db.query(`update staff set hall_id = $1 where id = $2`, [kaveri, cook]))).rejects.toThrow(/permission denied/)
   })
 })
 
@@ -62,6 +63,7 @@ describe('grants and expenses', () => {
     await expect(as(warden, (db) => accounts.setShare(db, college, '2026-27', nilgiri, 1))).rejects.toThrow(/controlling warden/)
     const y = await as(hmc, (db) => accounts.grantYear(db, college, '2026-27'))
     expect(y).toMatchObject({ received: 100000, shared: 100000, unshared: 0 })
+    await expect(as(hmc, (db) => accounts.recordGrant(db, college, -600, '2026-06-02', 'Entered wrong'))).rejects.toThrow(/lower the shares first/)
   })
 
   it('flags overspending without blocking it, and reverses instead of deleting', async () => {

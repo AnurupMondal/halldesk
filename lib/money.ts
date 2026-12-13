@@ -68,8 +68,8 @@ export const reopenBillRun = (db: Db, runId: string, reason: string) =>
 
 export async function messPreview(db: Db, messId: string, month: string) {
   const { rows } = await call(db.query(`
-    select l.student_id, s.name, h.name as hall, l.days, l.amount::float, l.rebate_days, l.extras::float
-    from app.mess_lines($1, $2) l join students s on s.id = l.student_id join halls h on h.id = l.hall_id
+    select l.student_id, coalesce(s.name, 'Former resident') as name, h.name as hall, l.days, l.amount::float, l.rebate_days, l.extras::float
+    from app.mess_lines($1, $2) l left join students s on s.id = l.student_id join halls h on h.id = l.hall_id
     order by h.name, s.name`, [messId, monthStart(month)]))
   return rows as { student_id: string; name: string; hall: string; days: number; amount: number; rebate_days: number; extras: number }[]
 }

@@ -137,6 +137,9 @@ describe('rebate', () => {
       [college, anil, bina, nilgiri, lm(5), lm(8), `${lm(4)} 10:00+05:30`, `${lm(8)} 18:00+05:30`, lm(1), lm(2), lm(10), lm(21)])
     const lines = await as(cook, (db) => money.messPreview(db, mess, lastMonth))
     expect(lines.map((l) => [l.name, l.rebate_days, l.amount])).toEqual([['Anil', 5, 2600], ['Bina', 10, 2100]])
+    // A month with no leave at all gives no rebate.
+    const later = new Date(Date.UTC(y, mo + 1, 1)).toISOString().slice(0, 10)
+    expect((await as(cook, (db) => money.messPreview(db, mess, later))).map((l) => [l.rebate_days, l.amount])).toEqual([[0, 3100], [0, 3100]])
     expect(lastDim).toBeGreaterThan(27)
   })
 })
@@ -175,6 +178,14 @@ describe('extras and guest meals', () => {
     const { billMonth } = await as(cook, (db) => meals.addExtra(db, mess, anilCode, 'Sweet', 30))
     expect(billMonth).toBe(next)
     expect((await as(cook, (db) => money.messPreview(db, mess, next))).find((l) => l.student_id === anil)!.extras).toBe(30)
+  })
+
+  it('are still billed after the student moves out', async () => {
+    const next = new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 10)
+    await pool.query(`update allotments set end_date = $2 where student_id = $1 and end_date is null`, [anil, `${today.slice(0, 7)}-28`])
+    const line = (await as(cook, (db) => money.messPreview(db, mess, next))).find((l) => l.student_id === anil)!
+    expect([line.days, line.amount, line.extras]).toEqual([0, 30, 30])
+    await pool.query(`update allotments set end_date = null where student_id = $1 and end_date = $2`, [anil, `${today.slice(0, 7)}-28`])
   })
 })
 

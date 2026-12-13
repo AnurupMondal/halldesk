@@ -93,6 +93,8 @@ describe('elections', () => {
     await expect(as(kid, (db) => life.castVote(db, a))).rejects.toThrow(/already voted for General secretary/)
     await expect(as(away, (db) => life.castVote(db, a))).rejects.toThrow(/not a voter/)
     await expect(as(kid, (db) => db.query(`select * from votes`))).rejects.toThrow(/permission/)
+    await expect(as(kid, (db) => db.query(`select student_id from candidates`))).rejects.toThrow(/permission/)
+    await expect(as(clerk, (db) => db.query(`update notices set posted_by = 'someone'`))).rejects.toThrow(/permission/)
     const open = (await as(kid, (db) => life.getElection(db, e)))!
     expect(open).toMatchObject({ state: 'open', voted: ['General secretary'], turnout: { voters: 2, voted: 2 } })
     expect(open.candidates.every((k) => k.votes === null)).toBe(true)
