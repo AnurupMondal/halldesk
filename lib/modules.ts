@@ -3,7 +3,7 @@ export const MODULES = [
   { key: 'admission', name: 'Admission and allotment', description: 'Admit students, allot rooms, print allotment letters, see occupancy.', core: true, ready: true, requires: [] },
   { key: 'charges', name: 'Charges and payments', description: 'Room rent, amenity and mess charges, monthly dues, receipts.', ready: true, requires: [] },
   { key: 'mess', name: 'Mess', description: 'Weekly menu, skipping meals, QR scan at the counter, headcount, ratings and the monthly mess bill.', ready: true, requires: [] },
-  { key: 'leave', name: 'Leave and gate pass', description: 'Leave with parent and warden approval; meals skipped and rebate credited automatically.', ready: true, requires: [] },
+  { key: 'leave', name: 'Leave and gate pass', description: 'Leave with parent and warden approval; meals skipped and rebate credited automatically; night roll call.', ready: true, requires: [] },
   { key: 'complaints', name: 'Complaints', description: 'Repairs and staff complaints at any hour, with Action Taken Reports.', ready: true, requires: [] },
   { key: 'payroll', name: 'Staff and payroll', description: 'Daily-wage staff, leave days, monthly payroll and salary cheques.', ready: true, requires: [] },
   { key: 'grants', name: 'Grants and expenses', description: 'Annual grant split among halls, spending and petty expenses.', ready: true, requires: [] },

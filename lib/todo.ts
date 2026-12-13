@@ -15,6 +15,9 @@ export async function todo(db: Db, collegeId: string, on: (key: string) => boole
   add(await n(`select count(*) n from room_requests where college_id = $1 and status = 'pending'`), 'Room changes to decide', 'students asking to move', '/students')
   add(await n(`select count(*) n from room_requests where college_id = $1 and status = 'approved'`), 'Room moves to make', 'approved, waiting for a new room', '/students')
   if (on('leave')) {
+    add(await n(`select count(*) n from halls h where h.college_id = $1 and app.can_take_roll(h.college_id, h.id)
+                 and exists (select 1 from allotments a where a.hall_id = h.id and a.end_date is null)
+                 and not exists (select 1 from roll_calls r where r.hall_id = h.id and r.on_date = app.today())`), 'Roll call to take', 'halls not checked tonight', '/roll')
     add(await n(`select count(*) n from leaves where college_id = $1 and status = 'pending'`), 'Leave to decide', 'waiting for a warden', '/leave')
     add(await n(`select count(*) n from leaves where college_id = $1 and status = 'approved' and out_at is not null and in_at is null and to_date < app.today()`),
       'Late back from leave', 'past their return date and not marked in', '/leave')

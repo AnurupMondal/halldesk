@@ -178,6 +178,12 @@ export function buildServer(userId: string) {
     async ({ college_id, leave_id }, db) => { await needs(db, college_id, 'leave'); await meals.cancelLeave(db, leave_id) })
 
   // Complaints. Staff-behaviour complaints stay with wardens here too: the same database rules apply.
+  tool('roll_sheet', 'Night roll call sheet for a hall (hall office and wardens): everyone living there that night, who is on approved leave, and any marks already made.',
+    z.object({ college_id: college, hall_id: id('Hall'), date: date() }),
+    async ({ college_id, hall_id, date: d }, db) => { await needs(db, college_id, 'leave'); return meals.rollSheet(db, hall_id, d) })
+  tool('take_roll_call', 'Save the night roll call for a hall: list the absent students; everyone else is present and approved leave is excused. Tonight or the last seven nights; saving again replaces the marks.',
+    z.object({ college_id: college, hall_id: id('Hall'), date: date(), absent_student_ids: z.array(z.uuid()).max(2000) }),
+    async ({ college_id, hall_id, date: d, absent_student_ids }, db) => { await needs(db, college_id, 'leave'); return meals.takeRoll(db, hall_id, d, absent_student_ids) })
   tool('file_complaint', 'File a complaint as a student: repair, mess (food or hygiene), staff (behaviour, seen only by wardens) or other.',
     z.object({ college_id: college, category: z.enum(['repair', 'mess', 'staff', 'other']), title: z.string().min(1).max(120), details: z.string().optional() }),
     async ({ college_id, ...c }, db) => { await needs(db, college_id, 'complaints'); return { complaint_id: await complaints.fileComplaint(db, college_id, c) } })

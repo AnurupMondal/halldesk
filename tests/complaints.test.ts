@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { pool, withUser } from '@/lib/db'
 import { migrate } from '@/lib/migrate'
 import { MODULES } from '@/lib/modules'
+import * as meals from '@/lib/meals'
 import * as hall from '@/lib/hall'
 import * as money from '@/lib/money'
 import { todo } from '@/lib/todo'
@@ -141,5 +142,22 @@ describe('room change requests', () => {
     const anil = (await pool.query(`select id from students where user_id = $1`, [kid.id])).rows[0].id
     await as(clerk, (db) => hall.allotRoom(db, anil, single))
     expect((await as(kid, (db) => hall.listRoomRequests(db, college, { all: true })))[0]).toMatchObject({ status: 'done', room: '102' })
+  })
+})
+
+describe('night roll call', () => {
+  it('marks the ticked absent, excuses approved leave, and lets the office correct it', async () => {
+    const h = (await pool.query(`select id from halls where name = 'Nilgiri'`)).rows[0].id
+    const [anil, bina] = (await pool.query(`select id from students order by name`)).rows.map((r) => r.id)
+    const t = (await pool.query(`select app.today()::text d`)).rows[0].d
+    await pool.query(`insert into leaves(college_id, student_id, hall_id, from_date, to_date, reason, status) values ($1,$2,$3,$4,$4,'home','approved')`, [college, bina, h, t])
+    await expect(as(cook, (db) => meals.rollSheet(db, h, t))).rejects.toThrow(/Only the hall office/)
+    const { lines } = await as(clerk, (db) => meals.rollSheet(db, h, t))
+    expect(lines.map((l) => [l.name, l.on_leave])).toEqual(expect.arrayContaining([['Anil', false], ['Bina', true]]))
+    expect(await as(clerk, (db) => meals.takeRoll(db, h, t, [anil, bina]))).toEqual({ present: 0, absent_n: 1, on_leave: 1 })
+    expect((await as(clerk, (db) => meals.absentees(db, h))).map((a) => a.name)).toEqual(['Anil'])
+    expect(await as(warden, (db) => meals.takeRoll(db, h, t, []))).toEqual({ present: 1, absent_n: 0, on_leave: 1 })
+    await expect(as(clerk, (db) => meals.takeRoll(db, h, meals.addDays(t, 1), []))).rejects.toThrow(/future night/)
+    expect(await as(kid, (db) => db.query(`select status from roll_marks`).then((r) => r.rows))).toEqual([{ status: 'present' }])
   })
 })

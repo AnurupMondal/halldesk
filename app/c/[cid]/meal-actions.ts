@@ -146,3 +146,11 @@ export async function withdrawScorecardAction(cid: string, messId: string): Prom
     return { error: hall.friendly(e).message }
   }
 }
+
+export async function takeRollAction(cid: string, hallId: string, date: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const absent = [...d.keys()].filter((k) => k.startsWith('absent_')).map((k) => k.slice(7))
+    const r = await asMe((db) => meals.takeRoll(db, hallId, date, absent))
+    return { ok: `Saved: ${r.present} present, ${r.absent_n} absent, ${r.on_leave} on leave.` }
+  })
+}
