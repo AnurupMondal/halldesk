@@ -6,6 +6,7 @@ import { withUser } from './db'
 import * as hall from './hall'
 import * as money from './money'
 import * as meals from './meals'
+import * as complaints from './complaints'
 import { isUuid } from './college'
 
 const id = (what: string) => z.string().refine(isUuid, `${what} must be an id from another tool`).describe(`${what} id`)
@@ -146,6 +147,22 @@ export function buildServer(userId: string) {
     async ({ college_id, leave_id, approve, note }, db) => { await needs(db, college_id, 'leave'); await meals.decideLeave(db, leave_id, approve, note) })
   tool('cancel_leave', 'Cancel your own leave before you have gone out on it.', z.object({ college_id: college, leave_id: id('Leave') }),
     async ({ college_id, leave_id }, db) => { await needs(db, college_id, 'leave'); await meals.cancelLeave(db, leave_id) })
+
+  // Complaints. Staff-behaviour complaints stay with wardens here too: the same database rules apply.
+  tool('file_complaint', 'File a complaint as a student: repair, mess (food or hygiene), staff (behaviour, seen only by wardens) or other.',
+    z.object({ college_id: college, category: z.enum(['repair', 'mess', 'staff', 'other']), title: z.string().min(1).max(120), details: z.string().optional() }),
+    async ({ college_id, ...c }, db) => { await needs(db, college_id, 'complaints'); return { complaint_id: await complaints.fileComplaint(db, college_id, c) } })
+  tool('list_complaints', 'Complaints you can see, newest first. status: active (not closed), open, in_progress or closed.',
+    z.object({ college_id: college, status: z.enum(['active', 'open', 'in_progress', 'closed']).optional() }),
+    async ({ college_id, status }, db) => { await needs(db, college_id, 'complaints'); return complaints.listComplaints(db, college_id, { status }) })
+  tool('get_complaint', 'One complaint with its action taken reports.', z.object({ college_id: college, complaint_id: id('Complaint') }),
+    async ({ college_id, complaint_id }, db) => {
+      await needs(db, college_id, 'complaints')
+      return (await complaints.getComplaint(db, complaint_id)) ?? Promise.reject(new Error('No such complaint, or you cannot see it'))
+    })
+  tool('post_atr', 'Post an action taken report on a complaint and set its status (hall warden; mess manager for mess complaints).',
+    z.object({ college_id: college, complaint_id: id('Complaint'), body: z.string().min(1), status: z.enum(['open', 'in_progress', 'closed']) }),
+    async ({ college_id, complaint_id, body, status }, db) => { await needs(db, college_id, 'complaints'); return { atr_id: await complaints.postAtr(db, complaint_id, body, status) } })
 
   return server
 }

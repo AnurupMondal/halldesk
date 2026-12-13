@@ -1,0 +1,80 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { pool, withUser } from '@/lib/db'
+import { migrate } from '@/lib/migrate'
+import * as hall from '@/lib/hall'
+import * as money from '@/lib/money'
+import * as complaints from '@/lib/complaints'
+
+const admin = { id: 'c-admin', name: 'Asha Admin', email: 'asha@example.test' }
+const warden = { id: 'c-warden', name: 'Meena Warden', email: 'meena@example.test' }
+const clerk = { id: 'c-clerk', name: 'Ravi Clerk', email: 'ravi@example.test' }
+const hmc = { id: 'c-hmc', name: 'Hari HMC', email: 'hari@example.test' }
+const cook = { id: 'c-cook', name: 'Kumar Mess', email: 'kumar@example.test' }
+const kid = { id: 'c-kid', name: 'Anil', email: 'anil@example.test' }
+const other = { id: 'c-other', name: 'Bina', email: 'bina@example.test' }
+
+let college = '', repair = '', staff = '', messy = ''
+const as = <T>(u: { id: string }, fn: Parameters<typeof withUser<T>>[2]) => withUser(u.id, 'web', fn)
+
+beforeAll(async () => {
+  await pool.query('drop schema if exists public cascade; drop schema if exists app cascade; create schema public;')
+  await migrate(pool)
+  college = await hall.createCollege(admin, 'Complaints College')
+  let nilgiri = '', anil = '', bina = '', mess = ''
+  await as(admin, async (db) => {
+    mess = await money.saveMess(db, college, { name: 'Central Mess', monthly_rate: 3000 })
+    nilgiri = await hall.saveHall(db, college, { name: 'Nilgiri', rent_single: 0, rent_twin: 0, amenity_charge: 0, mess_id: mess })
+    await hall.addRooms(db, college, nilgiri, '101', 'twin')
+    anil = (await hall.admitStudent(db, college, { name: 'Anil', email: kid.email })).id
+    bina = (await hall.admitStudent(db, college, { name: 'Bina', email: other.email })).id
+  })
+  {
+    const add = (u: { id: string; name: string }, role: string, h: string | null, m: string | null = null) =>
+      pool.query(`insert into memberships(college_id, user_id, role, hall_id, mess_id, name) values ($1,$2,$3,$4,$5,$6)`, [college, u.id, role, h, m, u.name])
+    await add(warden, 'hall_warden', nilgiri); await add(clerk, 'hall_clerk', nilgiri); await add(hmc, 'controlling_warden', null)
+    await add(cook, 'mess_manager', null, mess); await add(kid, 'student', null); await add(other, 'student', null)
+  }
+  await pool.query(`update students set user_id = $1 where id = $2`, [kid.id, anil])
+  await pool.query(`update students set user_id = $1 where id = $2`, [other.id, bina])
+  const room = (await pool.query(`select id from rooms where number = '101'`)).rows[0].id
+  await pool.query(`insert into allotments(student_id, room_id) values ($1, $3), ($2, $3)`, [anil, bina, room])
+})
+afterAll(() => pool.end())
+
+describe('filing', () => {
+  it('lets a student file with an optional photo', async () => {
+    repair = await as(kid, (db) => complaints.fileComplaint(db, college, { category: 'repair', title: 'Tap leaking', details: 'Bathroom, first floor', photo: Buffer.from([0xff, 0xd8, 0xff]), photo_type: 'image/jpeg' }))
+    staff = await as(kid, (db) => complaints.fileComplaint(db, college, { category: 'staff', title: 'Rude attendant at night' }))
+    messy = await as(kid, (db) => complaints.fileComplaint(db, college, { category: 'mess', title: 'Cold rice at dinner' }))
+    await expect(as(kid, (db) => complaints.fileComplaint(db, college, { category: 'repair', title: ' ' }))).rejects.toThrow(/few words/)
+    await expect(as(kid, (db) => complaints.fileComplaint(db, college, { category: 'repair', title: 'x', photo: Buffer.from('x'), photo_type: 'text/html' }))).rejects.toThrow(/JPEG/)
+    await expect(as(warden, (db) => complaints.fileComplaint(db, college, { category: 'repair', title: 'x' }))).rejects.toThrow(/Only a student/)
+  })
+})
+
+describe('who sees what', () => {
+  const titles = async (u: { id: string }) => (await as(u, (db) => complaints.listComplaints(db, college))).map((c) => c.title).sort()
+  it('keeps staff complaints to wardens', async () => {
+    expect(await titles(kid)).toEqual(['Cold rice at dinner', 'Rude attendant at night', 'Tap leaking'])
+    expect(await titles(warden)).toEqual(['Cold rice at dinner', 'Rude attendant at night', 'Tap leaking'])
+    expect(await titles(hmc)).toEqual(['Cold rice at dinner', 'Rude attendant at night', 'Tap leaking'])
+    expect(await titles(clerk)).toEqual(['Cold rice at dinner', 'Tap leaking'])
+    expect(await titles(admin)).toEqual(['Cold rice at dinner', 'Tap leaking'])
+    expect(await titles(cook)).toEqual(['Cold rice at dinner'])
+    expect(await titles(other)).toEqual([])
+  })
+})
+
+describe('action taken reports', () => {
+  it('are posted by wardens and move the status', async () => {
+    await expect(as(clerk, (db) => complaints.postAtr(db, repair, 'Plumber called', 'in_progress'))).rejects.toThrow(/Only the hall warden/)
+    await expect(as(cook, (db) => complaints.postAtr(db, staff, 'x', 'closed'))).rejects.toThrow(/No such complaint/)
+    await as(warden, (db) => complaints.postAtr(db, repair, 'Plumber booked for tomorrow', 'in_progress'))
+    await as(warden, (db) => complaints.postAtr(db, repair, 'Washer replaced', 'closed'))
+    await as(cook, (db) => complaints.postAtr(db, messy, 'Rice now kept in the hot case', 'closed'))
+    const c = (await as(kid, (db) => complaints.getComplaint(db, repair)))!
+    expect(c).toMatchObject({ status: 'closed', can_answer: false, has_photo: true })
+    expect(c.reports.map((r) => [r.body, r.by])).toEqual([['Plumber booked for tomorrow', 'Meena Warden'], ['Washer replaced', 'Meena Warden']])
+    await expect(pool.query(`update atrs set body = 'edited'`)).rejects.toThrow(/append-only|cannot/i)
+  })
+})
