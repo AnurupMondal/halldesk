@@ -24,6 +24,11 @@ You need Node 22 or later. Postgres comes from npm; nothing else to install.
 5. `npm run dev` and open http://localhost:3000. Sign up, create your college, and the setup wizard
    walks you through modules, halls, rooms, rules and people.
 
+To see it full of data: sign up, then run `npm run demo -- you@example.com` with that email. It
+creates "Demo Institute of Technology" with two halls, a mess and its weekly menu, students in
+rooms, this month's bill, payments, staff, notices, and complaints and leave waiting for you, with
+you as its admin. Run it again for another copy.
+
 Tests: `npm test` (Vitest). They use the separate `hall_test` database and reset it each run.
 
 ## What it does

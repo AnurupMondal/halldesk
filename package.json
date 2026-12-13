@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db": "node scripts/db.mjs",
     "migrate": "tsx --env-file=.env.local scripts/migrate.mts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "demo": "tsx --env-file=.env.local scripts/demo.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
