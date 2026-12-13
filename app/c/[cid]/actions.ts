@@ -226,3 +226,12 @@ export async function updateMyContactAction(cid: string, _: FormState, d: FormDa
     return { ok: 'Saved.' }
   })
 }
+
+export async function vacateManyAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const ids = [...d.keys()].filter((k) => k.startsWith('vacate_')).map((k) => k.slice(7))
+    if (!ids.length) return { error: 'Tick at least one student' }
+    await asMe(async (db) => { for (const id of ids) await hall.vacateRoom(db, id) })  // all or none: one transaction
+    return { ok: `Vacated ${ids.length} ${ids.length === 1 ? 'room' : 'rooms'}.` }
+  })
+}

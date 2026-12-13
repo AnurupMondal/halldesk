@@ -30,6 +30,7 @@ export default async function Students({ params, searchParams }: PageProps<'/c/[
         <GlassButton type="submit" size="lg">Search</GlassButton>
         {canAdmit && <GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white"><Link href={`/c/${cid}/students/new`}>Admit a student</Link></GlassButton>}
         <DownloadButton href={`/c/${cid}/students/csv`}>Export CSV</DownloadButton>
+        {canAdmit && <GlassButton asChild size="lg"><Link href={`/c/${cid}/students/vacate`}>Vacate several</Link></GlassButton>}
       </form>
 
       {requests.length > 0 && (
