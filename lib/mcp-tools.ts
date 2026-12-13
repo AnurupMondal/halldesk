@@ -17,7 +17,7 @@ const college = id('College')
 const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v
 const date = () => z.string().refine((v) => { try { return isDay(v) } catch { return false } }, 'Use a real date as YYYY-MM-DD')
 
-export function buildServer(userId: string) {
+export function buildServer(userId: string, catalog?: { name: string; description: string }[]) {
   const server = new McpServer({ name: 'halldesk', version: '0.1.0' })
   const run = async (fn: (db: Parameters<Parameters<typeof withUser>[2]>[0]) => Promise<unknown>) => {
     try {
@@ -43,7 +43,7 @@ export function buildServer(userId: string) {
     }
   }
   const tool = <S extends z.ZodObject>(name: string, description: string, inputSchema: S, fn: (args: z.infer<S>, db: Parameters<Parameters<typeof withUser>[2]>[0]) => Promise<unknown>) =>
-    server.registerTool(name, { description, inputSchema }, ((args: z.infer<S>) => run(async (db) => { await belongs(args, db); return fn(args, db) })) as never)
+    (catalog?.push({ name, description }), server).registerTool(name, { description, inputSchema }, ((args: z.infer<S>) => run(async (db) => { await belongs(args, db); return fn(args, db) })) as never)
 
   tool('list_colleges', 'Colleges you belong to, with your roles there. Start here to get a college_id.', z.object({}),
     (_, db) => hall.myColleges(db))
@@ -305,4 +305,11 @@ export function buildServer(userId: string) {
     })
 
   return server
+}
+
+/** Every tool's name and description, for the agents page. Builds a server that is never connected. */
+export function toolCatalog() {
+  const catalog: { name: string; description: string }[] = []
+  buildServer('', catalog)
+  return catalog
 }

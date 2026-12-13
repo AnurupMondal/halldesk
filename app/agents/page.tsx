@@ -7,6 +7,7 @@ import { TopBar } from '@/components/top-bar'
 import { auth, mcpResource } from '@/lib/auth'
 import { requireUser } from '@/lib/session'
 import { asSystem } from '@/lib/db'
+import { toolCatalog } from '@/lib/mcp-tools'
 
 async function disconnect(id: string, clientId: string) {
   'use server'
@@ -25,6 +26,7 @@ export default async function Agents() {
   const user = await requireUser()
   const h = await headers()
   const consents = await auth.api.getOAuthConsents({ headers: h })
+  const tools = toolCatalog()
   const clients = await Promise.all(consents.map((c) =>
     auth.api.getOAuthClientPublic({ query: { client_id: c.clientId }, headers: h }).catch(() => null)))
 
@@ -55,9 +57,20 @@ export default async function Agents() {
                 <form action={disconnect.bind(null, c.id, c.clientId)}><GlassButton type="submit" size="sm">Disconnect</GlassButton></form>
               </div>
             )) : <Empty>No agents connected yet.</Empty>}
-            <div className="mt-4"><Fact label="What agents cannot do">Change settings or roles</Fact></div>
+            <div className="mt-4"><Fact label="What agents cannot do">Change settings or roles, finalise bills, approve payouts, reverse payments</Fact></div>
           </Panel>
         </div>
+        <Panel title={`What an agent can do · ${tools.length} tools`} className="mt-6">
+          <p className="mb-4 text-sm text-[var(--muted-ink)]">Each one runs as you, so it only works where your role allows and the module is switched on.</p>
+          <dl className="grid gap-x-8 sm:grid-cols-2">
+            {tools.map((t) => (
+              <div key={t.name} className="border-t border-[var(--rule)] py-2.5">
+                <dt className="font-mono text-[13px] text-[var(--accent-ink)]">{t.name}</dt>
+                <dd className="text-sm text-[var(--muted-ink)]">{t.description}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
       </main>
     </>
   )
