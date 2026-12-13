@@ -26,8 +26,10 @@ You need Node 22 or later. Postgres comes from npm; nothing else to install.
 
 To see it full of data: sign up, then run `npm run demo -- you@example.com` with that email. It
 creates "Demo Institute of Technology" with two halls, a mess and its weekly menu, students in
-rooms, this month's bill, payments, staff, notices, and complaints and leave waiting for you, with
-you as its admin. Run it again for another copy.
+rooms, this month's bill, payments, staff, notices (one to confirm), complaints (one assigned to a
+worker), leave, a guest room booking, an expected visitor, tonight's roll call, a late entry, a room
+out of service, a furnished room and a stocked mess store with two items running low, with you as
+its admin. Run it again for another copy.
 
 Tests: `npm test` (Vitest). They use the separate `hall_test` database and reset it each run.
 
@@ -68,17 +70,23 @@ agent can do what its owner can do and nothing more; the **AI agents** page list
 agents. Voting and sharing a scorecard are kept to the web app, because they need the person
 themselves.
 
-Tools: colleges, halls, rooms, students, admission, allotment, occupancy, audit log, dues, bills,
-payments and receipts, messes and mess bills, collections and payouts, menu, meals and skips,
-headcount, leave, complaints and reports, staff and payroll, grants, expenses, hall statements,
-extras, scorecard, notices, lost and found, and elections.
+Tools (74, listed on the **AI agents** page): colleges, halls, rooms and rooms out of service,
+students, admission and online applications, allotment, occupancy, needs attention, audit log, dues,
+bills, payments and receipts, messes and mess bills, collections and payouts, menu, meals and skips,
+headcount, the mess store, leave, roll call and late entries, complaints, worker assignment and
+reports, staff and payroll, grants, expenses, hall statements, extras, scorecard, notices and
+confirmations, visitors and expected visitors, guest rooms, parent links, lost and found, and
+elections.
 
 ## Not built yet
 
 - Online payment: needs a payment provider account (the provider is the college's choice).
   Students pay at the office for now. Advance payments are not supported.
-- Email and SMS: there is no mail provider yet, so invite and parent-approval links are shared by
-  copy or a mailto link.
+- Email and SMS: there is no mail provider yet, so invite, parent and application links are shared
+  by copy or a mailto link, and sign-up emails are not verified. Until they are, the office checks
+  an online applicant's college ID before admitting (the Students page says so).
+- Fines and damage charges: deliberately left out of the ledger for now; the room's condition on
+  leaving and its item list are recorded, so the office can charge through a normal bill line.
 - Tenders and cost-per-plate comparison between colleges.
 - Photos and bills are stored in Postgres (up to 2 MB each). Move them to object storage before
   heavy use.
