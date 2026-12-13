@@ -32,7 +32,7 @@ export function buildServer(userId: string, catalog?: { name: string; descriptio
   // caller's own row-level security.
   const owners: Record<string, [table: string, what: string]> = {
     student_id: ['students', 'student'], hall_id: ['halls', 'hall'], mess_id: ['messes', 'mess'], room_id: ['rooms', 'room'],
-    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'], guest_room_id: ['guest_rooms', 'guest room'], booking_id: ['guest_bookings', 'guest room booking'], notice_id: ['notices', 'notice'], application_id: ['applications', 'application'], item_id: ['stock_items', 'stock item'],
+    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'], guest_room_id: ['guest_rooms', 'guest room'], booking_id: ['guest_bookings', 'guest room booking'], notice_id: ['notices', 'notice'], application_id: ['applications', 'application'], item_id: ['stock_items', 'stock item'], tender_id: ['tenders', 'tender'],
   }
   const belongs = async (args: Record<string, unknown>, db: Parameters<Parameters<typeof withUser>[2]>[0]) => {
     if (typeof args.college_id !== 'string') return
@@ -91,6 +91,13 @@ export function buildServer(userId: string, catalog?: { name: string; descriptio
   tool('record_stock', 'As the mess manager, record groceries received (positive quantity) or issued to the kitchen (negative), optionally for a date in the last month. An issue may not take the balance below zero.',
     z.object({ college_id: college, item_id: id('Stock item'), quantity: z.number().refine((n) => n !== 0, 'Not zero'), note: z.string().max(200).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), bill_amount: z.number().min(0).optional().describe('Rupees paid, for a receipt') }),
     async ({ college_id, item_id, quantity, note, date, bill_amount }, db) => { await needs(db, college_id, 'mess'); const st = await import('./stock'); return { entry_id: await st.moveStock(db, item_id, quantity, note ?? '', date ?? (await import('./money')).today(), bill_amount ?? null) } })
+  tool('list_tenders', 'Catering tenders for the college with their bids, cheapest first (the admin and controlling warden).',
+    z.object({ college_id: college }),
+    async ({ college_id }, db) => { await needs(db, college_id, 'mess'); return (await import('./tenders')).listTenders(db, college_id) })
+  tool('record_bid', 'As the admin, record a caterer\'s bid on an open tender: a monthly rate a student, a rate a plate, or both; optionally contact, a link to their shared HallDesk scorecard, and a note.',
+    z.object({ college_id: college, tender_id: id('Tender'), caterer: z.string().min(1).max(120), rate_month: z.number().min(0).optional(), rate_plate: z.number().min(0).optional(),
+      contact: z.string().max(120).optional(), scorecard_url: z.string().max(300).optional(), note: z.string().max(1000).optional() }),
+    async ({ college_id, tender_id, ...b }, db) => { await needs(db, college_id, 'mess'); return { bid_id: await (await import('./tenders')).recordBid(db, tender_id, b) } })
   tool('list_applications', 'Online applications for a hall seat (the admin, hall clerks and the controlling warden). Pending only unless all=true.',
     z.object({ college_id: college, all: z.boolean().optional() }),
     async ({ college_id, all }, db) => (await import('./applications')).listApplications(db, college_id, { pending: !all }))

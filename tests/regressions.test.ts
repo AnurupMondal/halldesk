@@ -366,3 +366,23 @@ it('works out the cost a plate from priced receipts and the headcount', async ()
   const c = await as(admin, (db) => st.monthCost(db, mess, `${t.slice(0, 7)}-01`, t))
   expect([c.spent, c.unpriced, c.plates, c.perPlate]).toEqual([1200, 1, 0, null])  // no hall eats here, so no plates
 })
+
+it('runs a catering tender: admin only, bids need a rate, award once', async () => {
+  const td = await import('@/lib/tenders')
+  const money = await import('@/lib/money')
+  const mess = await as(admin, (db) => money.saveMess(db, college, { name: 'Tender Mess', monthly_rate: 3000 }))
+  const t0 = (await pool.query(`select app.today()::text d`)).rows[0].d as string
+  const t = await as(admin, (db) => td.openTender(db, mess, 'Catering 2027', '', t0))
+  await expect(as(admin, (db) => td.recordBid(db, t, { caterer: 'No Rate Foods' }))).rejects.toThrow()
+  await expect(as(admin, (db) => td.recordBid(db, t, { caterer: 'Bad Link', rate_month: 3000, scorecard_url: 'javascript:alert(1)' }))).rejects.toThrow()
+  const cheap = await as(admin, (db) => td.recordBid(db, t, { caterer: 'Annapurna Caterers', rate_month: 2900, scorecard_url: 'https://halldesk.example/scorecard/abc123' }))
+  await as(admin, (db) => td.recordBid(db, t, { caterer: 'Shree Foods', rate_month: 3100, rate_plate: 45 }))
+  const [listed] = (await as(admin, (db) => td.listTenders(db, college))).filter((x) => x.id === t)
+  expect(listed.bids.map((b) => b.caterer)).toEqual(['Annapurna Caterers', 'Shree Foods'])
+  await pool.query(`insert into "user" (id, name, email) values ('r-nobody', 'Nobody', 'nobody@example.test') on conflict do nothing`)
+  expect(await as({ id: 'r-nobody' } as never, (db) => td.listTenders(db, college))).toEqual([])
+  await expect(as({ id: 'r-nobody' } as never, (db) => td.decideTender(db, t, cheap))).rejects.toThrow(/admin/)
+  await as(admin, (db) => td.decideTender(db, t, cheap))
+  await expect(as(admin, (db) => td.decideTender(db, t, null))).rejects.toThrow(/already decided/)
+  await expect(as(admin, (db) => td.recordBid(db, t, { caterer: 'Late', rate_month: 1 }))).rejects.toThrow(/closed/)
+})

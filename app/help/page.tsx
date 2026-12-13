@@ -59,6 +59,7 @@ const ROLES: { title: string; who: string; items: [string, string][] }[] = [
       ['Run the monthly room bill; finalise the mess bill', 'Dues for rent and amenities; Mess for the mess bill'],
       ['Payroll, grants and expenses, mess payouts', 'Payroll, Grants, Payouts (two people: one prepares, another approves)'],
       ['Statements for audit', 'Reports'],
+      ['Run a catering tender and compare bids', 'Mess → Tenders'],
       ['A month in each hall for the wardens’ meeting', 'Reports → Month in the halls'],
       ['Who changed what, and whether a person or an agent did it', 'Audit log'],
       ['Erase a former student’s personal details', 'Their page, once they have left and owe nothing'],

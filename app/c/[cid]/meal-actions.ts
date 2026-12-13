@@ -6,6 +6,7 @@ import { asMe, loadCollege } from '@/lib/college'
 import * as hall from '@/lib/hall'
 import * as meals from '@/lib/meals'
 import * as stock from '@/lib/stock'
+import * as tenders from '@/lib/tenders'
 import { monthName, today } from '@/lib/money'
 
 const text = (d: FormData, k: string) => String(d.get(k) ?? '').trim()
@@ -205,5 +206,32 @@ export async function moveStockAction(cid: string, _: FormState, d: FormData): P
     if (amount != null && (out || !(amount >= 0))) return { error: out ? 'Only a receipt has a bill amount' : 'The bill amount is in rupees, 0 or more' }
     await asMe((db) => stock.moveStock(db, text(d, 'item'), out ? -qty : qty, text(d, 'note'), text(d, 'on') || today(), amount))
     return { ok: out ? 'Issue recorded.' : 'Receipt recorded.' }
+  })
+}
+
+const rupeeField = (d: FormData, k: string) => { const v = text(d, k).replace(/[₹,\s]/g, ''); return v ? Number(v) : null }
+
+export async function openTenderAction(cid: string, _: FormState, d: FormData): Promise<FormState> {
+  return attempt(cid, async () => {
+    if (!text(d, 'mess') || !text(d, 'title') || !text(d, 'closes_on')) return { error: 'Choose the mess, give a title and a closing date' }
+    await asMe((db) => tenders.openTender(db, text(d, 'mess'), text(d, 'title'), text(d, 'details'), text(d, 'closes_on')))
+    return { ok: 'Tender opened. Record bids as they come in.' }
+  })
+}
+
+export async function recordBidAction(cid: string, tenderId: string, _: FormState, d: FormData): Promise<FormState> {
+  return attempt(cid, async () => {
+    const month = rupeeField(d, 'rate_month'), plate = rupeeField(d, 'rate_plate')
+    if (month == null && plate == null) return { error: 'Give a monthly rate, a rate a plate, or both' }
+    if ((month != null && !(month >= 0)) || (plate != null && !(plate >= 0))) return { error: 'Rates are in rupees, 0 or more' }
+    await asMe((db) => tenders.recordBid(db, tenderId, { caterer: text(d, 'caterer'), contact: text(d, 'contact'), rate_month: month, rate_plate: plate, scorecard_url: text(d, 'scorecard_url'), note: text(d, 'note') }))
+    return { ok: 'Bid recorded.' }
+  })
+}
+
+export async function decideTenderAction(cid: string, tenderId: string, bidId: string | null) {
+  return attempt(cid, async () => {
+    await asMe((db) => tenders.decideTender(db, tenderId, bidId))
+    return { ok: bidId ? 'Awarded.' : 'Tender cancelled.' }
   })
 }
