@@ -7,7 +7,7 @@ import { Empty, Fact, PageTitle, Panel } from '@/components/shell'
 import { asMe, isUuid, loadCollege } from '@/lib/college'
 import { getStudent, listRooms } from '@/lib/hall'
 import { listPayments, studentDues, today as indiaToday } from '@/lib/money'
-import { allotAction, updateStudentAction, vacateAction } from '../../actions'
+import { allotAction, eraseStudentAction, updateStudentAction, vacateAction } from '../../actions'
 import { recordPaymentAction } from '../../money-actions'
 
 const date = (d: Date | null) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
@@ -55,7 +55,17 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
           {!s.has_account && s.invite && !s.invite.accepted_at && (
             <div className="mt-3 text-sm text-[var(--muted-ink)]">Send them this link to create their account:<CopyLink url={`${origin}/invite/${s.invite.token}`} /></div>
           )}
-          {canAllot && s.full_record && (
+          {s.erased_at && <p className="mt-3 text-sm text-[var(--muted-ink)]">Personal details erased on {date(s.erased_at)}. The name stays on receipts and in the accounts.</p>}
+          {has('admin') && !s.current && !s.erased_at && (
+            <details className="mt-5 border-t border-[var(--rule)] pt-4">
+              <summary className="cursor-pointer text-sm font-medium">Erase personal details</summary>
+              <p className="mt-2 text-sm text-[var(--muted-ink)]">For a student who has left and owes nothing. Their contact details, address, parent email, admission reference and photo are removed, here and in the audit log, and their account is unlinked. The name stays on receipts and in the accounts. This cannot be undone.</p>
+              <ActionForm action={eraseStudentAction.bind(null, cid, sid)} submit="Erase details" tone="plain" className="mt-3 grid gap-3">
+                <TextField label={`Type ${s.name} to confirm`} name="confirm" required autoComplete="off" />
+              </ActionForm>
+            </details>
+          )}
+          {canAllot && s.full_record && !s.erased_at && (
             <details className="mt-5 border-t border-[var(--rule)] pt-4">
               <summary className="cursor-pointer text-sm font-medium">Edit details</summary>
               <ActionForm action={updateStudentAction.bind(null, cid, sid)} submit="Save details" className="mt-3 grid gap-3">

@@ -94,3 +94,25 @@ it('counts plates by diet, adding up to the headcount', async () => {
   }
   expect(heads.length).toBeGreaterThan(0)
 })
+
+it('erases a former student’s personal details, including from the audit log', async () => {
+  const bina = (await pool.query(`select id from students where name = 'Bina'`)).rows[0].id
+  await expect(as(admin, (db) => hall.eraseStudent(db, bina))).rejects.toThrow(/Vacate their room first/)
+  await pool.query(`update allotments set end_date = current_date where student_id = $1 and end_date is null`, [bina])
+  await expect(as(admin, (db) => hall.eraseStudent(db, bina))).rejects.toThrow(/still owe money/)
+
+  const { id } = await as(admin, (db) => hall.admitStudent(db, college, { name: 'Chitra', email: 'chitra.private@example.test', contact_number: '98765 12345', parent_email: 'chitra.parent@example.test' }))
+  await as(admin, (db) => hall.updateStudent(db, college, id, { name: 'Chitra', contact_number: '98765 99999', permanent_address: 'Secret Street', parent_email: 'chitra.parent@example.test', admission_note_ref: 'C-9' }))
+  await expect(as(clerk, (db) => hall.eraseStudent(db, id))).rejects.toThrow(/Only the college admin/)
+  await as(admin, (db) => hall.eraseStudent(db, id))
+  const s = (await pool.query(`select name, email, contact_number, permanent_address, parent_email, erased_at from students where id = $1`, [id])).rows[0]
+  expect(s).toMatchObject({ name: 'Chitra', contact_number: null, permanent_address: null, parent_email: null })
+  expect(s.email).toMatch(/^erased-.*@invalid$/)
+  expect(s.erased_at).not.toBeNull()
+  const leaks = (await pool.query(`select count(*)::int n from audit_log where details::text ~* '(chitra\\.private|chitra\\.parent|Secret Street|98765 99999)'`)).rows[0].n
+  expect(leaks).toBe(0)
+  expect((await pool.query(`select count(*)::int n from audit_log where entity = 'students' and entity_id = $1`, [id])).rows[0].n).toBeGreaterThan(2)
+  expect((await pool.query(`select count(*)::int n from invites where student_id = $1`, [id])).rows[0].n).toBe(0)
+  await expect(pool.query(`update audit_log set details = '{}' where entity = 'students'`)).rejects.toThrow(/cannot be changed/)
+  await expect(as(admin, (db) => hall.eraseStudent(db, id))).rejects.toThrow(/Already erased/)
+})

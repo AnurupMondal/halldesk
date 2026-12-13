@@ -235,3 +235,12 @@ export async function vacateManyAction(cid: string, _: FormState, d: FormData) {
     return { ok: `Vacated ${ids.length} ${ids.length === 1 ? 'room' : 'rooms'}.` }
   })
 }
+
+export async function eraseStudentAction(cid: string, sid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const s = await asMe((db) => hall.getStudent(db, cid, sid))
+    if (!s || text(d, 'confirm') !== s.name) return { error: `Type the name exactly as shown to confirm` }
+    await asMe((db) => hall.eraseStudent(db, sid))
+    return { ok: 'Personal details erased.' }
+  })
+}

@@ -150,7 +150,7 @@ export async function getStudent(db: Db, collegeId: string, studentId: string) {
     select s.id, s.name, s.admitted_on, s.user_id is not null as has_account, ${CONTACT_OK} as full_record,
            case when ${CONTACT_OK} then s.email end as email, case when ${CONTACT_OK} then s.contact_number end as contact_number,
            case when ${CONTACT_OK} then s.permanent_address end as permanent_address, case when ${CONTACT_OK} then s.parent_email end as parent_email,
-           case when ${CONTACT_OK} then s.admission_note_ref end as admission_note_ref, ${CONTACT_OK} and s.photo is not null as has_photo
+           case when ${CONTACT_OK} then s.admission_note_ref end as admission_note_ref, ${CONTACT_OK} and s.photo is not null as has_photo, s.erased_at
     from students s where s.id = $1 and s.college_id = $2`, [studentId, collegeId])
   if (!rows[0]) return undefined
   const history = await db.query(`
@@ -164,7 +164,7 @@ export async function getStudent(db: Db, collegeId: string, studentId: string) {
     current: history.rows.find((a) => !a.end_date) as { room: string; type: string; hall: string; hall_id: string; start_date: Date } | undefined,
     invite: invite.rows[0] as { token: string; accepted_at: Date | null } | undefined,
   } as {
-    id: string; name: string; email: string | null; contact_number: string | null; permanent_address: string | null; full_record: boolean
+    id: string; name: string; email: string | null; contact_number: string | null; permanent_address: string | null; full_record: boolean; erased_at: Date | null
     parent_email: string | null; admission_note_ref: string | null; admitted_on: Date; has_photo: boolean; has_account: boolean
     allotments: { id: string; start_date: Date; end_date: Date | null; room: string; type: string; hall: string; hall_id: string }[]
     current?: { room: string; type: string; hall: string; hall_id: string; start_date: Date }
@@ -339,3 +339,4 @@ export async function exportStudents(db: Db, collegeId: string) {
   return rows as { name: string; email: string | null; contact_number: string | null; permanent_address: string | null; parent_email: string | null;
     admission_note_ref: string | null; hall: string | null; room: string | null; has_account: boolean; admitted_on: string }[]
 }
+export const eraseStudent = (db: Db, studentId: string) => callH(db.query(`select app.erase_student($1)`, [studentId]))
