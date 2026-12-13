@@ -23,11 +23,12 @@ export const dayName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateStr
 export type Rules = {
   meal_times: Partial<Record<Meal, string>>; skip_cutoff_hours: number; leave_parent_approval: boolean
   rebate_min_days: number; rebate_per_day: number; rebate_cap_days: number | null
+  mess_billing: 'monthly' | 'per_meal'
 }
 
 export async function getRules(db: Db, collegeId: string) {
   const { rows } = await db.query(`
-    select meal_times, skip_cutoff_hours, leave_parent_approval, rebate_min_days, rebate_per_day::float, rebate_cap_days
+    select meal_times, skip_cutoff_hours, leave_parent_approval, rebate_min_days, rebate_per_day::float, rebate_cap_days, mess_billing
     from colleges where id = $1`, [collegeId])
   return rows[0] as Rules
 }
@@ -38,8 +39,8 @@ export const servedMeals = (r: Rules) => MEALS.filter((m) => r.meal_times[m]).ma
 export async function saveRules(db: Db, collegeId: string, r: Rules) {
   const { rowCount } = await call(db.query(`
     update colleges set meal_times = $2, skip_cutoff_hours = $3, leave_parent_approval = $4,
-      rebate_min_days = $5, rebate_per_day = $6, rebate_cap_days = $7 where id = $1`,
-    [collegeId, JSON.stringify(r.meal_times), r.skip_cutoff_hours, r.leave_parent_approval, r.rebate_min_days, r.rebate_per_day, r.rebate_cap_days]))
+      rebate_min_days = $5, rebate_per_day = $6, rebate_cap_days = $7, mess_billing = $8 where id = $1`,
+    [collegeId, JSON.stringify(r.meal_times), r.skip_cutoff_hours, r.leave_parent_approval, r.rebate_min_days, r.rebate_per_day, r.rebate_cap_days, r.mess_billing]))
   if (!rowCount) throw new Error('Only the college admin can change settings')
 }
 

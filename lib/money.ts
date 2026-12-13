@@ -19,11 +19,11 @@ export const rupees = (n: number) => `₹${(Math.abs(n) < 0.005 ? 0 : n).toLocal
 
 // Messes -------------------------------------------------------------------
 
-export type MessInput = { name: string; monthly_rate: number; payee_name?: string | null }
+export type MessInput = { name: string; monthly_rate: number; payee_name?: string | null; meal_rates?: Partial<Record<string, number>> }
 
 export async function listMesses(db: Db, collegeId: string) {
   const { rows } = await db.query(`
-    select x.id, x.name, x.monthly_rate::float, x.payee_name,
+    select x.id, x.name, x.monthly_rate::float, x.payee_name, x.meal_rates,
            coalesce(array_agg(h.name order by h.name) filter (where h.id is not null), '{}') as halls,
            coalesce(array_agg(h.id order by h.name) filter (where h.id is not null), '{}') as hall_ids
     from messes x left join halls h on h.mess_id = x.id
@@ -32,10 +32,10 @@ export async function listMesses(db: Db, collegeId: string) {
 }
 
 export async function saveMess(db: Db, collegeId: string, input: MessInput, messId?: string) {
-  const values = [input.name.trim(), input.monthly_rate, input.payee_name?.trim() || null]
+  const values = [input.name.trim(), input.monthly_rate, input.payee_name?.trim() || null, input.meal_rates ? JSON.stringify(input.meal_rates) : null]
   const { rows } = await call(messId
-    ? db.query(`update messes set name=$3, monthly_rate=$4, payee_name=$5 where id=$2 and college_id=$1 returning id`, [collegeId, messId, ...values])
-    : db.query(`insert into messes(college_id, name, monthly_rate, payee_name) values ($1,$2,$3,$4) returning id`, [collegeId, ...values]))
+    ? db.query(`update messes set name=$3, monthly_rate=$4, payee_name=$5, meal_rates=coalesce($6::jsonb, meal_rates) where id=$2 and college_id=$1 returning id`, [collegeId, messId, ...values])
+    : db.query(`insert into messes(college_id, name, monthly_rate, payee_name, meal_rates) values ($1,$2,$3,$4,coalesce($5::jsonb, '{}')) returning id`, [collegeId, ...values]))
   if (!rows[0]) throw new Error('Only the college admin can change messes')
   return rows[0].id as string
 }

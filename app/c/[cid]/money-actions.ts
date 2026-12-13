@@ -25,7 +25,19 @@ export async function saveMessAction(cid: string, messId: string | undefined, _:
     const rate = Number(text(d, 'monthly_rate') || 0)
     if (!name) return { error: 'Give the mess a name' }
     if (!Number.isFinite(rate) || rate < 0) return { error: 'The monthly rate must be zero or more' }
-    await asMe((db) => money.saveMess(db, cid, { name, monthly_rate: rate, payee_name: text(d, 'payee_name') }, messId))
+    // Per-meal rates are on the form only when the college bills per meal; otherwise keep what is stored.
+    let meal_rates: Record<string, number> | undefined
+    if (d.has('rate_breakfast')) {
+      meal_rates = {}
+      for (const m of ['breakfast', 'lunch', 'snacks', 'dinner']) {
+        const v = text(d, `rate_${m}`)
+        if (!v) continue
+        const n = Number(v)
+        if (!Number.isFinite(n) || n < 0) return { error: `The ${m} rate must be zero or more` }
+        meal_rates[m] = n
+      }
+    }
+    await asMe((db) => money.saveMess(db, cid, { name, monthly_rate: rate, payee_name: text(d, 'payee_name'), meal_rates }, messId))
     return { ok: messId ? 'Mess saved.' : `${name} added.` }
   })
 }

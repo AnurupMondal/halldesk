@@ -44,8 +44,8 @@ export async function myRoles(db: Db, collegeId: string) {
 }
 
 export async function getCollege(db: Db, collegeId: string) {
-  const { rows } = await db.query(`select id, name, modules, setup_done, fy_start_month, cheque_offset_x_mm, cheque_offset_y_mm from colleges where id = $1`, [collegeId])
-  return rows[0] as { id: string; name: string; modules: string[]; setup_done: boolean; fy_start_month: number; cheque_offset_x_mm: number; cheque_offset_y_mm: number } | undefined
+  const { rows } = await db.query(`select id, name, modules, setup_done, fy_start_month, cheque_offset_x_mm, cheque_offset_y_mm, mess_billing from colleges where id = $1`, [collegeId])
+  return rows[0] as { id: string; name: string; modules: string[]; setup_done: boolean; fy_start_month: number; cheque_offset_x_mm: number; cheque_offset_y_mm: number; mess_billing: 'monthly' | 'per_meal' } | undefined
 }
 
 export async function updateCollege(db: Db, collegeId: string, patch: { name?: string; modules?: string[]; setup_done?: boolean; cheque_offset_x_mm?: number; cheque_offset_y_mm?: number }) {

@@ -61,7 +61,7 @@ export default async function Settings({ params, searchParams }: PageProps<'/c/[
           </ActionForm>
         </Panel>
       )}
-      {step === 'halls' && <HallsStep cid={cid} messOn={on('mess')} />}
+      {step === 'halls' && <HallsStep cid={cid} messOn={on('mess')} perMeal={college.mess_billing === 'per_meal'} />}
       {step === 'rules' && <RulesStep cid={cid} messOn={on('mess')} leaveOn={on('leave')} />}
       {step === 'people' && <PeopleStep cid={cid} messOn={on('mess')} />}
 
@@ -79,7 +79,7 @@ export default async function Settings({ params, searchParams }: PageProps<'/c/[
   )
 }
 
-async function HallsStep({ cid, messOn }: { cid: string; messOn: boolean }) {
+async function HallsStep({ cid, messOn, perMeal }: { cid: string; messOn: boolean; perMeal: boolean }) {
   const { halls, messes } = await asMe(async (db) => ({ halls: await listHalls(db, cid), messes: messOn ? await listMesses(db, cid) : [] }))
   const hallOptions = halls.map((h) => ({ value: h.id, label: h.name }))
   const messOptions = [{ value: 'none', label: 'No mess' }, ...messes.map((m) => ({ value: m.id, label: m.name }))]
@@ -87,18 +87,20 @@ async function HallsStep({ cid, messOn }: { cid: string; messOn: boolean }) {
     <div className="grid gap-6">
       {messOn && (
         <Panel title="Messes">
-          <p className="mb-4 text-sm text-[var(--muted-ink)]">Every hall eats at one mess; a mess can serve several halls. The monthly rate is each resident’s starting mess charge.</p>
+          <p className="mb-4 text-sm text-[var(--muted-ink)]">Every hall eats at one mess; a mess can serve several halls. {perMeal ? 'The college bills per meal: residents pay the meal rate for each meal not skipped and not on leave.' : 'The monthly rate is each resident’s starting mess charge.'}</p>
           {messes.map((m) => (
             <ActionForm key={m.id} action={saveMessAction.bind(null, cid, m.id)} submit="Save mess" tone="plain" className="mb-4 grid gap-4 border-b border-[var(--rule)] pb-4 md:grid-cols-3 md:items-end">
               <TextField label={`Name · serves ${m.halls.join(', ') || 'no hall yet'}`} name="name" defaultValue={m.name} required />
               <TextField label="Monthly rate (₹)" name="monthly_rate" type="number" min={0} step="1" defaultValue={String(m.monthly_rate)} />
               <TextField label="Cheque payee" name="payee_name" defaultValue={m.payee_name ?? ''} placeholder="Caterer’s name on the cheque" />
+              {perMeal && <MealRates rates={m.meal_rates ?? {}} />}
             </ActionForm>
           ))}
           <ActionForm action={saveMessAction.bind(null, cid, undefined)} submit="Add mess" className="grid gap-4 md:grid-cols-3 md:items-end">
             <TextField label="New mess name" name="name" required placeholder="e.g. Central Mess" />
             <TextField label="Monthly rate (₹)" name="monthly_rate" type="number" min={0} step="1" placeholder="0" />
             <TextField label="Cheque payee" name="payee_name" placeholder="Caterer’s name on the cheque" />
+            {perMeal && <MealRates rates={{}} />}
           </ActionForm>
         </Panel>
       )}
@@ -166,6 +168,9 @@ async function RulesStep({ cid, messOn, leaveOn }: { cid: string; messOn: boolea
               {MEALS.map((m) => <TextField key={m} label={MEAL_NAMES[m]} name={`time_${m}`} type="time" defaultValue={r.meal_times[m] ?? ''} />)}
             </div>
             <TextField label="Students can skip a meal until this many hours before it" name="skip_cutoff_hours" type="number" min={0} max={48} defaultValue={String(r.skip_cutoff_hours)} />
+            <SelectField label="How the mess is billed" name="mess_billing" defaultValue={r.mess_billing}
+              options={[{ value: 'monthly', label: 'A monthly rate, less a rebate for leave' }, { value: 'per_meal', label: 'Per meal: every meal not skipped and not on leave' }]} />
+            <p className="-mt-2 text-sm text-[var(--muted-ink)]">Per meal bills a meal whether or not it was scanned, because it was cooked. Set each mess’s meal rates under Halls and rooms.</p>
           </>
         )}
         {leaveOn && (
@@ -175,7 +180,7 @@ async function RulesStep({ cid, messOn, leaveOn }: { cid: string; messOn: boolea
               options={[{ value: 'no', label: 'No, the warden decides' }, { value: 'yes', label: 'Yes, by an emailed link' }]} />
           </>
         )}
-        {messOn && leaveOn && (
+        {messOn && leaveOn && r.mess_billing === 'monthly' && (
           <>
             <h2 className="mt-4 text-lg font-semibold">Mess rebate for leave</h2>
             <p className="-mt-2 text-sm text-[var(--muted-ink)]">Taken off the next mess bill for approved leave. Early or late returns correct it.</p>
@@ -237,6 +242,14 @@ async function PeopleStep({ cid, messOn }: { cid: string; messOn: boolean }) {
           {messOn && <SelectField label="Mess (for mess managers)" name="mess" options={messes.map((m) => ({ value: m.id, label: m.name }))} placeholder="Choose a mess" />}
         </ActionForm>
       </Panel>
+    </div>
+  )
+}
+
+function MealRates({ rates }: { rates: Partial<Record<string, number>> }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 md:col-span-3 md:grid-cols-4">
+      {MEALS.map((m) => <TextField key={m} label={`${MEAL_NAMES[m]} (₹ a meal)`} name={`rate_${m}`} type="number" min={0} step="0.5" defaultValue={rates[m] != null ? String(rates[m]) : ''} />)}
     </div>
   )
 }

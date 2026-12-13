@@ -29,7 +29,7 @@ export default async function Meals({ params }: PageProps<'/c/[cid]/meals'>) {
   return (
     <>
       <PageTitle label="Mess" light="Your" bold="meals">
-        Skip a meal up to {rules.skip_cutoff_hours} hours before it is served, so the mess cooks for the right number. Skipping does not change your mess bill; approved leave does.
+        Skip a meal up to {rules.skip_cutoff_hours} hours before it is served, so the mess cooks for the right number. {rules.mess_billing === 'per_meal' ? 'You pay for each meal you do not skip, and nothing for days on approved leave.' : 'Skipping does not change your mess bill; approved leave does.'}
       </PageTitle>
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">

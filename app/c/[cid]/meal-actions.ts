@@ -34,6 +34,7 @@ export async function saveRulesAction(cid: string, _: FormState, d: FormData) {
     }
     if (d.has('skip_cutoff_hours')) r.skip_cutoff_hours = whole(d, 'skip_cutoff_hours')
     if (d.has('parent')) r.leave_parent_approval = text(d, 'parent') === 'yes'
+    if (d.has('mess_billing')) r.mess_billing = text(d, 'mess_billing') === 'per_meal' ? 'per_meal' : 'monthly'
     if (d.has('rebate_min_days')) {
       r.rebate_min_days = whole(d, 'rebate_min_days')
       r.rebate_per_day = whole(d, 'rebate_per_day')

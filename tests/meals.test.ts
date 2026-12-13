@@ -191,3 +191,23 @@ describe('caterer scorecard', () => {
     await expect(as(kid, (db) => meals.scorecard(db, mess, thisMonth))).rejects.toThrow(/cannot see/)
   })
 })
+
+describe('per-meal billing', () => {
+  it('bills each meal not skipped and not on leave, at the mess’s rates', async () => {
+    const later = new Date(Date.UTC(y, mo + 1, 1)).toISOString().slice(0, 10)   // the month after next: no bill, no leave yet
+    const dim = new Date(Date.UTC(y, mo + 2, 0)).getUTCDate()
+    await as(admin, async (db) => {
+      const r = await meals.getRules(db, college)
+      await meals.saveRules(db, college, { ...r, mess_billing: 'per_meal' })
+      await money.saveMess(db, college, { name: 'Central Mess', monthly_rate: 3100, payee_name: 'Kumar Caterers', meal_rates: { breakfast: 30, lunch: 60, snacks: 20, dinner: 60 } }, mess)
+    })
+    await as(kid, (db) => meals.setSkip(db, college, `${later.slice(0, 8)}05`, 'lunch', true))
+    const lines = await as(cook, (db) => money.messPreview(db, mess, later))
+    const by = (s: string) => lines.find((l) => l.student_id === s)!
+    expect([by(anil).amount, by(bina).amount, by(anil).rebate_days]).toEqual([dim * 170 - 60, dim * 170, 0])
+    // Saving a mess without rates on the form keeps them.
+    await as(admin, (db) => money.saveMess(db, college, { name: 'Central Mess', monthly_rate: 3100 }, mess))
+    expect((await as(cook, (db) => money.messPreview(db, mess, later))).find((l) => l.student_id === bina)!.amount).toBe(dim * 170)
+    await as(admin, async (db) => meals.saveRules(db, college, { ...(await meals.getRules(db, college)), mess_billing: 'monthly' }))
+  })
+})
