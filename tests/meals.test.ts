@@ -247,3 +247,14 @@ describe('per-meal billing', () => {
     await as(admin, async (db) => meals.saveRules(db, college, { ...(await meals.getRules(db, college)), mess_billing: 'monthly' }))
   })
 })
+
+describe('what the mess manager sees of a student', () => {
+  it('is the name and room, not contact details', async () => {
+    const [mine] = (await as(cook, (db) => hall.listStudents(db, college))).filter((s) => s.id === anil)
+    expect(mine).toMatchObject({ name: 'Anil', email: null, contact_number: null, room: '101' })
+    const full = await as(cook, (db) => hall.getStudent(db, college, anil))
+    expect(full).toMatchObject({ full_record: false, parent_email: null, permanent_address: null, email: null })
+    expect(await as(clerk, (db) => hall.getStudent(db, college, anil))).toMatchObject({ full_record: true, parent_email: 'parent@example.test' })
+    expect(await as(kid, (db) => hall.getStudent(db, college, anil))).toMatchObject({ full_record: true, email: kid.email })
+  })
+})

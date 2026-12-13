@@ -124,10 +124,15 @@ export async function admitStudent(db: Db, collegeId: string, s: AdmissionInput)
   return { id, token }
 }
 
+// Contact details and the admission record go to the hall office, wardens, the admin and the
+// student themselves. A mess manager also sees residents of the halls they serve, but only
+// their names and rooms.
+const CONTACT_OK = `(app.can_manage_student(s.college_id, s.id) or s.user_id = app.uid())`
+
 export async function listStudents(db: Db, collegeId: string, opts: { hallId?: string; q?: string; unallotted?: boolean } = {}) {
   const { rows } = await db.query(`
-    select s.id, s.name, s.email, s.contact_number, s.user_id is not null as has_account,
-           a.hall_id, h.name as hall, r.number as room
+    select s.id, s.name, case when ${CONTACT_OK} then s.email end as email, case when ${CONTACT_OK} then s.contact_number end as contact_number,
+           s.user_id is not null as has_account, a.hall_id, h.name as hall, r.number as room
     from students s
     left join allotments a on a.student_id = s.id and a.end_date is null
     left join rooms r on r.id = a.room_id
@@ -137,14 +142,16 @@ export async function listStudents(db: Db, collegeId: string, opts: { hallId?: s
       and ($3::text is null or s.name ilike '%' || $3 || '%' or s.email ilike '%' || $3 || '%')
       and (not $4 or a.id is null)
     order by s.name limit 500`, [collegeId, opts.hallId ?? null, opts.q?.trim() || null, !!opts.unallotted])
-  return rows as { id: string; name: string; email: string; contact_number: string | null; has_account: boolean; hall_id: string | null; hall: string | null; room: string | null }[]
+  return rows as { id: string; name: string; email: string | null; contact_number: string | null; has_account: boolean; hall_id: string | null; hall: string | null; room: string | null }[]
 }
 
 export async function getStudent(db: Db, collegeId: string, studentId: string) {
   const { rows } = await db.query(`
-    select id, name, email, contact_number, permanent_address, parent_email, admission_note_ref, admitted_on,
-           photo is not null as has_photo, user_id is not null as has_account
-    from students where id = $1 and college_id = $2`, [studentId, collegeId])
+    select s.id, s.name, s.admitted_on, s.user_id is not null as has_account, ${CONTACT_OK} as full_record,
+           case when ${CONTACT_OK} then s.email end as email, case when ${CONTACT_OK} then s.contact_number end as contact_number,
+           case when ${CONTACT_OK} then s.permanent_address end as permanent_address, case when ${CONTACT_OK} then s.parent_email end as parent_email,
+           case when ${CONTACT_OK} then s.admission_note_ref end as admission_note_ref, ${CONTACT_OK} and s.photo is not null as has_photo
+    from students s where s.id = $1 and s.college_id = $2`, [studentId, collegeId])
   if (!rows[0]) return undefined
   const history = await db.query(`
     select a.id, a.start_date, a.end_date, r.number as room, r.type, h.name as hall, h.id as hall_id
@@ -157,7 +164,7 @@ export async function getStudent(db: Db, collegeId: string, studentId: string) {
     current: history.rows.find((a) => !a.end_date) as { room: string; type: string; hall: string; hall_id: string; start_date: Date } | undefined,
     invite: invite.rows[0] as { token: string; accepted_at: Date | null } | undefined,
   } as {
-    id: string; name: string; email: string; contact_number: string | null; permanent_address: string | null
+    id: string; name: string; email: string | null; contact_number: string | null; permanent_address: string | null; full_record: boolean
     parent_email: string | null; admission_note_ref: string | null; admitted_on: Date; has_photo: boolean; has_account: boolean
     allotments: { id: string; start_date: Date; end_date: Date | null; room: string; type: string; hall: string; hall_id: string }[]
     current?: { room: string; type: string; hall: string; hall_id: string; start_date: Date }

@@ -42,10 +42,14 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
 
       <div className="grid gap-6 md:grid-cols-2">
         <Panel title="Details">
-          <Fact label="Email">{s.email}</Fact>
-          <Fact label="Contact">{s.contact_number ?? '—'}</Fact>
-          <Fact label="Parent email">{s.parent_email ?? '—'}</Fact>
-          <Fact label="Permanent address"><span className="whitespace-pre-line">{s.permanent_address ?? '—'}</span></Fact>
+          {s.full_record ? (
+            <>
+              <Fact label="Email">{s.email}</Fact>
+              <Fact label="Contact">{s.contact_number ?? '—'}</Fact>
+              <Fact label="Parent email">{s.parent_email ?? '—'}</Fact>
+              <Fact label="Permanent address"><span className="whitespace-pre-line">{s.permanent_address ?? '—'}</span></Fact>
+            </>
+          ) : <p className="mb-3 text-sm text-[var(--muted-ink)]">Contact details are kept to the hall office and wardens.</p>}
           <Fact label="Admitted">{date(s.admitted_on)}</Fact>
           <Fact label="Account">{s.has_account ? 'Joined' : 'Not yet joined'}</Fact>
           {!s.has_account && s.invite && !s.invite.accepted_at && (
