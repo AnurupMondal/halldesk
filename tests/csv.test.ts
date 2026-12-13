@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCsv } from '@/lib/csv'
+import { parseCsv, toCsv } from '@/lib/csv'
 
 describe('parseCsv', () => {
   it('reads quoted commas, doubled quotes and line breaks inside quotes', () => {
@@ -23,5 +23,12 @@ describe('parseCsv', () => {
 
   it('returns nothing for an empty file', () => {
     expect(parseCsv('')).toEqual([])
+  })
+})
+
+describe('toCsv', () => {
+  it('quotes, escapes and defuses formulas', () => {
+    expect(toCsv([['a,b', 'say "hi"', 12.5, null], ['=SUM(A1)', '-3', '@x', 'plain']]))
+      .toBe(`"a,b","say ""hi""",12.5,\r\n'=SUM(A1),'-3,'@x,plain\r\n`)
   })
 })

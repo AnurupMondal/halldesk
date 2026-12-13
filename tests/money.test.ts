@@ -89,6 +89,10 @@ describe('payments', () => {
     const r = await as(clerk, (db) => money.getReceipt(db, college, p.id))
     expect(r!.lines.map((l) => [l.component, l.amount])).toEqual([['rent', 1500], ['amenity', 300], ['mess', 1550]])
     expect((await as(kid, (db) => money.studentDues(db, anil))).due).toBe(3350)
+    const reg = await as(clerk, (db) => money.receiptRegister(db, college, nilgiri, p.fy))
+    expect(reg.map((l) => [l.receipt_no, l.payer, l.amount, l.received_by])).toEqual([[1, 'Anil', 3350, 'Ravi Clerk']])
+    expect(await as(cook, (db) => money.receiptRegister(db, college, nilgiri, p.fy))).toEqual([])
+    expect(money.receiptGaps([{ receipt_no: 1 }, { receipt_no: 2 }, { receipt_no: 5 }])).toEqual([3, 4])
   })
 
   it('refuse more than is due, a cheque without a number, and never skip a receipt number', async () => {

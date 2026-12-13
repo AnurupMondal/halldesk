@@ -196,3 +196,25 @@ export const preparePayout = (db: Db, messId: string, month: string) =>
 export const approvePayout = (db: Db, payoutId: string) => call(db.query(`select app.approve_payout($1)`, [payoutId]))
 export const handOverPayout = (db: Db, payoutId: string, chequeNo: string, on: string) =>
   call(db.query(`select app.hand_over_payout($1, $2, $3::date)`, [payoutId, chequeNo, on]))
+
+export type RegisterLine = {
+  id: string; receipt_no: number; received_on: string; payer: string | null; method: string; reference: string | null
+  amount: number; received_by: string | null; via: string; reversed_reason: string | null
+}
+/** Every receipt a hall issued in a financial year, in number order, for audit. */
+export async function receiptRegister(db: Db, collegeId: string, hallId: string, fy: string) {
+  const { rows } = await db.query(`
+    select p.id, p.receipt_no, p.received_on::text, app.payer_name(p.id) as payer, p.method, p.reference, p.amount::float,
+           app.person_name(p.college_id, p.received_by) as received_by, p.via, r.reason as reversed_reason
+    from payments p left join payment_reversals r on r.payment_id = p.id
+    where p.college_id = $1 and p.hall_id = $2 and p.fy = $3
+    order by p.receipt_no`, [collegeId, hallId, fy])
+  return rows as RegisterLine[]
+}
+
+/** Receipt numbers missing from 1 to the highest issued: there should be none. */
+export function receiptGaps(lines: { receipt_no: number }[]) {
+  const have = new Set(lines.map((l) => l.receipt_no))
+  const top = Math.max(0, ...have)
+  return Array.from({ length: top }, (_, i) => i + 1).filter((n) => !have.has(n))
+}

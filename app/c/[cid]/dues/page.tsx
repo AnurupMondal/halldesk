@@ -47,6 +47,7 @@ export default async function Dues({ params, searchParams }: PageProps<'/c/[cid]
         <FilterSelect name="hall" label="Hall" value={hallId} options={halls.map((h) => ({ value: h.id, label: h.name }))} />
         <MonthInput value={month} max={thisMonth} />
         <GlassButton type="submit" size="lg">Show</GlassButton>
+        <GlassButton asChild size="lg"><Link href={`/c/${cid}/receipts?hall=${hallId}`}>Receipt register</Link></GlassButton>
       </form>
 
       <div className="mb-8 grid gap-4 sm:grid-cols-3">

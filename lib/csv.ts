@@ -28,3 +28,24 @@ export function parseCsv(text: string): Record<string, string>[] {
   const keys = header.map((h) => h.trim().toLowerCase())
   return body.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()])))
 }
+
+/**
+ * Rows to CSV for spreadsheets. Text that starts like a formula (= + - @) gets a leading quote
+ * mark so a spreadsheet shows it rather than running it; numbers are written as numbers.
+ */
+export function toCsv(rows: (string | number | null | undefined)[][]) {
+  const cell = (v: string | number | null | undefined) => {
+    if (v == null) return ''
+    if (typeof v === 'number') return String(v)
+    const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  return rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n'
+}
+
+/** A CSV file download. */
+export function csvResponse(name: string, rows: (string | number | null | undefined)[][]) {
+  return new Response('﻿' + toCsv(rows), {
+    headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${name.replace(/[^\w.-]+/g, '-')}"`, 'cache-control': 'private, no-store' },
+  })
+}

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
+import { DownloadButton } from '@/components/download-button'
 import { FilterSelect, num } from '@/components/filters'
 import { ActionForm, FileField, SelectField, TextField, type FormAction } from '@/components/form'
 import { Empty, PageTitle, Panel, Stat } from '@/components/shell'
@@ -33,6 +34,7 @@ export default async function Accounts({ params, searchParams }: PageProps<'/c/[
       <form className="mb-8 flex flex-wrap items-center gap-3">
         <FilterSelect name="fy" label="Financial year" value={fy} options={years.map((y) => ({ value: y, label: y }))} />
         <GlassButton type="submit" size="lg">Show</GlassButton>
+        <DownloadButton href={`/c/${cid}/accounts/csv?fy=${fy}`}>Expenses CSV</DownloadButton>
       </form>
 
       {collegeWide && (
