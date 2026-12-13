@@ -35,7 +35,7 @@ export function Fact({ label, children }: { label: string; children: ReactNode }
 
 export function Panel({ title, children, className = '' }: { title?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 rounded-3xl border border-[var(--rule)] bg-white/75 p-5 sm:p-6 ${className}`}>
+    <section className={`min-w-0 rounded-3xl border border-[var(--rule)] bg-[var(--surface)] p-5 sm:p-6 ${className}`}>
       {title && <h2 className="mb-4 text-lg font-semibold tracking-tight">{title}</h2>}
       {children}
     </section>
@@ -44,9 +44,9 @@ export function Panel({ title, children, className = '' }: { title?: string; chi
 
 export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
   return (
-    <div className="rounded-3xl border border-[var(--rule)] bg-white/75 p-5">
+    <div className="min-w-0 rounded-3xl border border-[var(--rule)] bg-[var(--surface)] p-5">
       <div className="mono-label">{label}</div>
-      <div className="mt-2 text-4xl font-light tracking-tight tabular-nums">{value}</div>
+      <div className="mt-2 text-[clamp(1.5rem,6vw,2.25rem)] font-light tracking-tight tabular-nums [overflow-wrap:anywhere]">{value}</div>
       {note && <div className="mt-1 text-xs text-[var(--muted-ink)]">{note}</div>}
     </div>
   )

@@ -31,7 +31,7 @@ export default async function LostFound({ params }: PageProps<'/c/[cid]/life/los
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-medium">{i.title}</h3>
-                  <span className={`mono-label ${i.resolved_at ? '' : i.kind === 'lost' ? 'text-red-700' : 'text-emerald-700'}`}>{i.resolved_at ? 'Returned' : i.kind === 'lost' ? 'Lost' : 'Found'}</span>
+                  <span className={`mono-label ${i.resolved_at ? '' : i.kind === 'lost' ? 'text-[var(--danger)]' : 'text-[var(--ok)]'}`}>{i.resolved_at ? 'Returned' : i.kind === 'lost' ? 'Lost' : 'Found'}</span>
                 </div>
                 {i.place && <p className="text-sm">{i.kind === 'lost' ? 'Last seen' : 'Found'} at {i.place}</p>}
                 {i.details && <p className="mt-1 text-[15px]">{i.details}</p>}

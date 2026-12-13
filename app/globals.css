@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* dark: styles stop at .paper, so printed papers (and the glass buttons on them) stay light. */
+@custom-variant dark (&:is(.dark *):not(.paper, .paper *));
 
 @theme inline {
   --color-background: var(--background);
@@ -129,29 +130,81 @@
   }
 }
 /* HallDesk: Geist type, one indigo accent, a soft wash for the glass to bend. */
-:root {
-  --font-sans: var(--font-geist-sans);
+/* Light is the default; .dark on <html> (set before paint by the script in app/layout.tsx) swaps the values.
+   --accent-ink is for text and lines, --accent-fill for filled buttons with white text.
+   --paper is the page colour, for text on an --ink fill. */
+:root, .paper {
   --ink: #16161d;
   --muted-ink: #6b6b78;
   --accent-ink: #3d3df5;
+  --accent-fill: #3d3df5;
   --rule: #e6e6ee;
+  --paper: #fbfbfd;
+  --surface: rgb(255 255 255 / 0.75);
+  --field: rgb(255 255 255 / 0.8);
+  --hover: rgb(255 255 255 / 0.7);
+  --danger: #b42318;
+  --warn: #b45309;
+  --ok: #047857;
+  --danger-soft: #fef2f2;
+  --warn-soft: #fffbeb;
+  --ok-soft: #ecfdf5;
+  --accent-soft: #eef2ff;
+  --wash-1: #e3e3ff;
+  --wash-2: #ffeadd;
+  color-scheme: light;
 }
+:root { --font-sans: var(--font-geist-sans); }
+.dark {
+  --ink: #ececf1;
+  --muted-ink: #9d9dac;
+  --accent-ink: #a5a5ff;
+  --accent-fill: #4747f5;
+  --rule: #2a2a35;
+  --paper: #0e0e14;
+  --surface: rgb(23 23 31 / 0.75);
+  --field: rgb(30 30 40 / 0.85);
+  --hover: rgb(255 255 255 / 0.06);
+  --danger: #f97066;
+  --warn: #fbbf24;
+  --ok: #34d399;
+  --danger-soft: rgb(249 112 102 / 0.12);
+  --warn-soft: rgb(251 191 36 / 0.12);
+  --ok-soft: rgb(52 211 153 / 0.12);
+  --accent-soft: rgb(165 165 255 / 0.12);
+  --wash-1: #1d1d4a;
+  --wash-2: #3a2418;
+  color-scheme: dark;
+}
+/* Printed papers (receipts, letters, cards, cheques, reports) stay black on white in any theme. */
+.paper { color: var(--ink); --border: oklch(0.922 0 0); --input: oklch(0.922 0 0); --ring: oklch(0.708 0 0); }
 body {
   color: var(--ink);
   background:
-    radial-gradient(55rem 35rem at 90% -10%, #e3e3ff 0%, transparent 60%),
-    radial-gradient(45rem 30rem at -10% 105%, #ffeadd 0%, transparent 60%),
-    #fbfbfd;
+    radial-gradient(55rem 35rem at 90% -10%, var(--wash-1) 0%, transparent 60%),
+    radial-gradient(45rem 30rem at -10% 105%, var(--wash-2) 0%, transparent 60%),
+    var(--paper);
   background-attachment: fixed;
 }
-.mono-label {
-  font-family: var(--font-geist-mono);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  color: var(--muted-ink);
+/* In a layer, so a colour utility on the same element (text-[var(--danger)]) wins over the grey. */
+@layer components {
+  .mono-label {
+    font-family: var(--font-geist-mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--muted-ink);
+  }
 }
 @media print {
   .no-print { display: none !important; }
+  /* Paper is white: print in light colours whatever the screen shows. */
+  .dark {
+    --ink: #16161d; --muted-ink: #6b6b78; --accent-ink: #3d3df5; --accent-fill: #3d3df5; --rule: #e6e6ee; --paper: #fff;
+    --surface: #fff; --field: #fff; --hover: transparent; --border: oklch(0.922 0 0);
+    --danger: #b42318; --warn: #b45309; --ok: #047857;
+    --danger-soft: #fef2f2; --warn-soft: #fffbeb; --ok-soft: #ecfdf5; --accent-soft: #eef2ff;
+    color-scheme: light;
+  }
   body { background: #fff; }
 }
 /* On a phone, a wide table scrolls inside its panel instead of widening the page. */

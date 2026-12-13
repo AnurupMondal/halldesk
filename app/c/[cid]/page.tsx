@@ -107,7 +107,7 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
             <Panel title="Notices">
               {notices.length ? notices.map((n) => (
                 <Link key={n.id} href={`/c/${cid}/life`} className="block border-t border-[var(--rule)] py-2 text-[15px] first:border-t-0 hover:text-[var(--accent-ink)]">
-                  {n.confirm && <span className="mono-label block text-[#d23f31]">Please confirm you have read this</span>}{n.title}{n.event_at && <span className="block text-xs text-[var(--muted-ink)]">{new Date(n.event_at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}{n.place ? ` · ${n.place}` : ''}</span>}
+                  {n.confirm && <span className="mono-label block text-[var(--danger)]">Please confirm you have read this</span>}{n.title}{n.event_at && <span className="block text-xs text-[var(--muted-ink)]">{new Date(n.event_at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}{n.place ? ` · ${n.place}` : ''}</span>}
                 </Link>
               )) : <Empty>Nothing new.</Empty>}
             </Panel>
@@ -163,7 +163,7 @@ export default async function Overview({ params }: PageProps<'/c/[cid]'>) {
               ))}
             </ul>
           ) : <Empty>Every admitted student has a room.</Empty>}
-          {canAdmit && <div className="mt-4"><GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white"><Link href={`/c/${cid}/students/new`}>Admit a student</Link></GlassButton></div>}
+          {canAdmit && <div className="mt-4"><GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-fill)] text-white"><Link href={`/c/${cid}/students/new`}>Admit a student</Link></GlassButton></div>}
         </Panel>
         <Panel title="Needs attention">
           {tasks.length ? tasks.map((t) => (

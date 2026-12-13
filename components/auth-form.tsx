@@ -39,9 +39,9 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       {mode === 'sign-up' && <TextField label="Your name" name="name" required autoComplete="name" />}
       <TextField label="Email" name="email" type="email" required autoComplete="email" defaultValue={params.get('email') ?? undefined} />
       <TextField label="Password" name="password" type="password" required minLength={8} autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} />
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       <div className="flex items-center gap-4">
-        <GlassButton type="submit" size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white" disabled={pending}>
+        <GlassButton type="submit" size="lg" material="tinted" className="bg-[var(--accent-fill)] text-white" disabled={pending}>
           {pending ? 'Working…' : mode === 'sign-in' ? 'Sign in' : 'Create account'}
         </GlassButton>
         <Link href={other} className="text-sm text-[var(--muted-ink)] underline underline-offset-4">

@@ -36,7 +36,7 @@ export default async function Audit({ params }: PageProps<'/c/[cid]/audit'>) {
                   <td className="py-3 pr-4 font-mono text-xs tabular-nums text-[var(--muted-ink)]">{new Date(e.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) /* shortcut: India-first, add a college time zone setting when colleges abroad sign up */}</td>
                   <td className="py-3 pr-4">{e.actor ?? 'System'}</td>
                   <td className="py-3 pr-4">{describe(e)}</td>
-                  <td className="py-3"><span className={`rounded-full px-2 py-0.5 text-xs ${e.via === 'agent' ? 'bg-indigo-50 text-[var(--accent-ink)]' : 'bg-[var(--rule)]'}`}>{e.via === 'agent' ? 'AI agent' : e.via === 'web' ? 'Web' : 'System'}</span></td>
+                  <td className="py-3"><span className={`rounded-full px-2 py-0.5 text-xs ${e.via === 'agent' ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--rule)]'}`}>{e.via === 'agent' ? 'AI agent' : e.via === 'web' ? 'Web' : 'System'}</span></td>
                 </tr>
               ))}
             </tbody>

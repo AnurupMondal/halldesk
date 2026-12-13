@@ -22,7 +22,7 @@ export default async function Meals({ params }: PageProps<'/c/[cid]/meals'>) {
     // Row-level security returns only this student's own extras.
     extras: await listExtras(db, cid, { month: `${t.slice(0, 7)}-01` }),
   }))
-  const qr = code ? await QRCode.toString(code, { type: 'svg', margin: 1, color: { dark: '#0b0b12', light: '#ffffff' } }) : null
+  const qr = code ? await QRCode.toString(code, { type: 'svg', margin: 4, color: { dark: '#0b0b12', light: '#ffffff' } }) : null
   const now = Date.now()
   const days = Object.entries(Object.groupBy(week, (m) => m.day))
   const servedAt = (m: MyDay) => Date.parse(`${m.day}T${rules.meal_times[m.meal]}:00+05:30`)
@@ -47,7 +47,7 @@ export default async function Meals({ params }: PageProps<'/c/[cid]/meals'>) {
                       <div className="text-sm text-[var(--muted-ink)]">{m.items ?? 'Menu not published yet'}</div>
                     </div>
                     {m.away ? <span className="mono-label shrink-0">On leave</span>
-                      : m.scanned ? <span className="mono-label shrink-0 text-emerald-700">Eaten</span>
+                      : m.scanned ? <span className="mono-label shrink-0 text-[var(--ok)]">Eaten</span>
                       : open ? <SkipButton skipped={m.skipped} action={skipAction.bind(null, cid, m.day, m.meal)} />
                       : <span className="mono-label shrink-0">{m.skipped ? 'Skipped' : 'Cooking for you'}</span>}
                   </div>

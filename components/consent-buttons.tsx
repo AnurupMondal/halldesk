@@ -15,10 +15,10 @@ export function ConsentButtons() {
   return (
     <div className="grid gap-3">
       <div className="flex gap-3">
-        <GlassButton size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white" disabled={pending} onClick={() => answer(true)}>Allow</GlassButton>
+        <GlassButton size="lg" material="tinted" className="bg-[var(--accent-fill)] text-white" disabled={pending} onClick={() => answer(true)}>Allow</GlassButton>
         <GlassButton size="lg" disabled={pending} onClick={() => answer(false)}>Deny</GlassButton>
       </div>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
     </div>
   )
 }

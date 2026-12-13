@@ -10,7 +10,7 @@ export function ChequeLeaf({ payee, amount, on, dx, dy }: { payee: string; amoun
   const d = new Date(on)
   const ddmmyyyy = `${String(d.getDate()).padStart(2, '0')}${String(d.getMonth() + 1).padStart(2, '0')}${d.getFullYear()}`
   return (
-    <div className="relative mx-auto h-[92mm] w-[202mm] break-after-page bg-white font-mono text-[13px] uppercase shadow-sm print:shadow-none" aria-label={`Cheque to ${payee}`}>
+    <div className="paper relative mx-auto h-[92mm] w-[202mm] break-after-page bg-white font-mono text-[13px] uppercase shadow-sm print:shadow-none" aria-label={`Cheque to ${payee}`}>
       <span style={{ ...pos(AT.date), letterSpacing: '3.4mm' }}>{ddmmyyyy}</span>
       <span style={pos(AT.payee)}>{payee}</span>
       <span style={{ ...pos(AT.words), maxWidth: '120mm' }}>{rupeesInWords(amount)}</span>

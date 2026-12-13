@@ -57,7 +57,7 @@ function TenderPanel({ cid, t, canRun }: { cid: string; t: Tender; canRun: boole
             <thead><tr className="mono-label"><th className="pb-2 font-normal">Caterer</th><th className={`${num} pb-2 font-normal`}>A month</th><th className={`${num} pb-2 font-normal`}>A plate</th><th className="pb-2 font-normal">Record</th><th /></tr></thead>
             <tbody>
               {t.bids.map((b) => (
-                <tr key={b.id} className={`border-t border-[var(--rule)] align-top ${t.awarded_bid === b.id ? 'bg-indigo-50' : ''}`}>
+                <tr key={b.id} className={`border-t border-[var(--rule)] align-top ${t.awarded_bid === b.id ? 'bg-[var(--accent-soft)]' : ''}`}>
                   <td className="py-2.5">
                     <b>{b.caterer}</b>{t.awarded_bid === b.id && <span className="mono-label ml-2 text-[var(--accent-ink)]">Awarded</span>}
                     {b.contact && <span className="block text-sm text-[var(--muted-ink)]">{b.contact}</span>}

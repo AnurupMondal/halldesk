@@ -39,7 +39,7 @@ export default async function Reminders({ params, searchParams }: PageProps<'/c/
       {data.owing.length ? (
         <div className="grid gap-4 md:grid-cols-2 print:block">
           {data.owing.map((b) => (
-            <article key={b.id} className="break-inside-avoid rounded-2xl border border-[var(--rule)] bg-white p-5 print:mb-4 print:rounded-none print:border-black/40">
+            <article key={b.id} className="paper break-inside-avoid rounded-2xl border border-[var(--rule)] bg-white p-5 print:mb-4 print:rounded-none print:border-black/40">
               <p className="mono-label">{college.name} · {data.hall.name} · Dues reminder</p>
               <p className="mt-3 text-[15px]">To <b>{b.name}</b>, room {b.room}</p>
               <p className="mt-2 text-2xl font-semibold tabular-nums">{rupees(b.due)}</p>

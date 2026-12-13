@@ -1,5 +1,5 @@
 // Native controls for GET filter forms (they submit without JavaScript), styled to sit beside glass buttons.
-const box = 'h-12 rounded-full border border-[var(--rule)] bg-white/80 px-4 text-[15px] outline-none focus:border-[var(--accent-ink)]'
+const box = 'h-12 rounded-full border border-[var(--rule)] bg-[var(--field)] px-4 text-[15px] outline-none focus:border-[var(--accent-ink)]'
 
 export function FilterSelect({ name, label, value, options }: { name: string; label: string; value: string; options: { value: string; label: string }[] }) {
   return (

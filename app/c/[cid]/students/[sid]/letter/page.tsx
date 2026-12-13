@@ -16,7 +16,7 @@ export default async function Letter({ params }: PageProps<'/c/[cid]/students/[s
   const rent = h ? (s.current.type === 'twin' ? h.rent_twin : h.rent_single) : 0
 
   return (
-    <article className="mx-auto max-w-[210mm] bg-white p-12 text-[15px] leading-relaxed shadow-sm print:p-0 print:shadow-none">
+    <article className="paper mx-auto max-w-[210mm] bg-white p-12 text-[15px] leading-relaxed shadow-sm print:p-0 print:shadow-none">
       <div className="no-print mb-8 flex justify-end"><PrintButton /></div>
       <header className="mb-10 border-b border-black pb-4">
         <div className="text-2xl font-semibold tracking-tight">{college.name}</div>

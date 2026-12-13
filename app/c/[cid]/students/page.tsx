@@ -26,13 +26,13 @@ export default async function Students({ params, searchParams }: PageProps<'/c/[
       <PageTitle label={`${students.length} shown`} bold="Students" />
       <form className="mb-6 flex flex-wrap items-center gap-3" role="search">
         <input name="q" defaultValue={q} placeholder="Search by name or email" aria-label="Search students"
-          className="h-12 min-w-64 flex-1 rounded-full border border-[var(--rule)] bg-white/80 px-5 text-[15px] outline-none focus:border-[var(--accent-ink)]" />
-        <select name="hall" defaultValue={hallId ?? ''} aria-label="Hall" className="h-12 rounded-full border border-[var(--rule)] bg-white/80 px-4 text-[15px]">
+          className="h-12 min-w-64 flex-1 rounded-full border border-[var(--rule)] bg-[var(--field)] px-5 text-[15px] outline-none focus:border-[var(--accent-ink)]" />
+        <select name="hall" defaultValue={hallId ?? ''} aria-label="Hall" className="h-12 rounded-full border border-[var(--rule)] bg-[var(--field)] px-4 text-[15px]">
           <option value="">All halls</option>
           {halls.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
         </select>
         <GlassButton type="submit" size="lg">Search</GlassButton>
-        {canAdmit && <GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white"><Link href={`/c/${cid}/students/new`}>Admit a student</Link></GlassButton>}
+        {canAdmit && <GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-fill)] text-white"><Link href={`/c/${cid}/students/new`}>Admit a student</Link></GlassButton>}
         <DownloadButton href={`/c/${cid}/students/csv`}>Export CSV</DownloadButton>
         {canAdmit && <GlassButton asChild size="lg"><Link href={`/c/${cid}/students/allot`}>Allot several</Link></GlassButton>}
         {canAdmit && <GlassButton asChild size="lg"><Link href={`/c/${cid}/students/vacate`}>Vacate several</Link></GlassButton>}
@@ -97,7 +97,7 @@ export default async function Students({ params, searchParams }: PageProps<'/c/[
                 <tr key={s.id} className="border-t border-[var(--rule)]">
                   <td className="py-3"><Link className="font-medium hover:text-[var(--accent-ink)]" href={`/c/${cid}/students/${s.id}`}>{s.name}</Link><div className="text-xs text-[var(--muted-ink)]">{s.email}</div></td>
                   <td>{s.hall ?? <span className="text-[var(--muted-ink)]">—</span>}</td>
-                  <td className="tabular-nums">{s.room ?? <span className="text-amber-700">Needs a room</span>}</td>
+                  <td className="tabular-nums">{s.room ?? <span className="text-[var(--warn)]">Needs a room</span>}</td>
                   <td className="hidden md:table-cell">{s.contact_number ?? '—'}</td>
                   <td className="mono-label">{s.has_account ? 'Joined' : 'Invited'}</td>
                 </tr>

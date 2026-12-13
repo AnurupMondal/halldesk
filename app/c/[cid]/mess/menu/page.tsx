@@ -6,7 +6,7 @@ import { getMenu, getRules, servedMeals, WEEKDAYS } from '@/lib/meals'
 import { saveMenuAction } from '../../meal-actions'
 import { MessTabs, pickMess } from '../pick'
 
-const cell = 'min-h-20 w-full rounded-xl border border-[var(--rule)] bg-white/80 px-3 py-2 text-sm outline-none focus:border-[var(--accent-ink)] disabled:bg-transparent'
+const cell = 'min-h-20 w-full rounded-xl border border-[var(--rule)] bg-[var(--field)] px-3 py-2 text-sm outline-none focus:border-[var(--accent-ink)] disabled:bg-transparent'
 
 export default async function Menu({ params, searchParams }: PageProps<'/c/[cid]/mess/menu'>) {
   const { cid } = await params

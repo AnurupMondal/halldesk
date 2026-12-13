@@ -89,7 +89,7 @@ export default async function RollCall({ params, searchParams }: PageProps<'/c/[
             <span>
               <Link href={`/c/${cid}/students/${l.student_id}`} className="font-medium hover:text-[var(--accent-ink)]">{l.student}</Link>
               {l.room && <span className="text-sm text-[var(--muted-ink)]"> · {l.room}</span>}
-              {l.times_30 >= 3 && <span className="mono-label ml-2 text-[#d23f31]">{l.times_30} times in 30 days</span>}
+              {l.times_30 >= 3 && <span className="mono-label ml-2 text-[var(--danger)]">{l.times_30} times in 30 days</span>}
               <span className="block text-xs text-[var(--muted-ink)]">{time(l.came_in_at)}{l.reason ? ` · ${l.reason}` : ''}{l.recorded_by ? ` · recorded by ${l.recorded_by}` : ''}</span>
             </span>
             {Date.now() - new Date(l.created_at).getTime() < 864e5 && <ActionForm action={deleteLateEntryAction.bind(null, cid, l.id)} submit="Remove" tone="plain" />}

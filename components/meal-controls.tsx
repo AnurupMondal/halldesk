@@ -15,7 +15,7 @@ export function SkipButton({ action, skipped }: { action: (skip: boolean) => Pro
         onClick={() => start(async () => setError((await action(!skipped))?.error))}>
         {pending ? '…' : skipped ? 'Eat after all' : 'Skip'}
       </GlassButton>
-      {error && <span role="alert" className="text-xs text-red-700">{error}</span>}
+      {error && <span role="alert" className="text-xs text-[var(--danger)]">{error}</span>}
     </span>
   )
 }
@@ -29,10 +29,10 @@ export function RateStars({ action, stars }: { action: (stars: number) => Promis
     <span className="inline-flex items-center gap-0.5" role="group" aria-label="Rate this meal">
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" disabled={pending} aria-label={`${n} star${n > 1 ? 's' : ''}`} aria-pressed={shown === n}
-          className={`text-lg leading-none ${shown && n <= shown ? 'text-amber-500' : 'text-[var(--rule)] hover:text-amber-300'}`}
+          className={`text-lg leading-none ${shown && n <= shown ? 'text-amber-500' : 'text-[var(--muted-ink)]/50 hover:text-amber-300'}`}
           onClick={() => start(async () => { const r = await action(n); if (r?.error) setError(r.error); else setShown(n) })}>★</button>
       ))}
-      {error && <span role="alert" className="ml-2 text-xs text-red-700">{error}</span>}
+      {error && <span role="alert" className="ml-2 text-xs text-[var(--danger)]">{error}</span>}
     </span>
   )
 }
@@ -107,8 +107,8 @@ export function Scanner({ meals, defaultMeal, action }: {
 
       <div aria-live="polite" className={`grid min-h-56 place-items-center rounded-3xl border p-8 text-center ${
         !result ? 'border-dashed border-[var(--rule)] text-[var(--muted-ink)]'
-          : !result.ok ? 'border-red-200 bg-red-50 text-red-800'
-          : result.note ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+          : !result.ok ? 'border-[var(--danger)]/30 bg-[var(--danger-soft)] text-[var(--danger)]'
+          : result.note ? 'border-[var(--warn)]/30 bg-[var(--warn-soft)] text-[var(--warn)]' : 'border-[var(--ok)]/30 bg-[var(--ok-soft)] text-[var(--ok)]'}`}>
         {!result ? 'Scan a student’s code to let them in.' : !result.ok ? (
           <div><div className="text-2xl font-semibold">Stop</div><p className="mt-2">{result.error}</p></div>
         ) : (

@@ -39,7 +39,7 @@ export default async function Settings({ params, searchParams }: PageProps<'/c/[
       <nav className="mb-8 flex flex-wrap gap-2" aria-label="Settings sections">
         {STEPS.map((s, i) => (
           <Link key={s.key} href={`${base}?step=${s.key}`} aria-current={s.key === step ? 'step' : undefined}
-            className={`rounded-full border px-4 py-2 text-sm ${s.key === step ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : 'border-[var(--rule)] bg-white/70 text-[var(--muted-ink)]'}`}>
+            className={`rounded-full border px-4 py-2 text-sm ${s.key === step ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]' : 'border-[var(--rule)] bg-[var(--field)] text-[var(--muted-ink)]'}`}>
             <span className="font-mono text-xs opacity-70">0{i + 1}</span> {s.name}
           </Link>
         ))}
@@ -72,7 +72,7 @@ export default async function Settings({ params, searchParams }: PageProps<'/c/[
           <GlassButton asChild size="lg"><Link href={`${base}?step=${STEPS[index + 1].key}`}>Next: {STEPS[index + 1].name} →</Link></GlassButton>
         ) : setup ? (
           <form action={finishSetup.bind(null, cid)}>
-            <GlassButton type="submit" size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white">Finish setup</GlassButton>
+            <GlassButton type="submit" size="lg" material="tinted" className="bg-[var(--accent-fill)] text-white">Finish setup</GlassButton>
           </form>
         ) : <span />}
       </div>

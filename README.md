@@ -54,6 +54,9 @@ screen, bill and agent tool.
 | Caterer scorecard | Ratings, meals eaten against expected, mess complaints and time to close; the caterer can share it with another college by link |
 | Hall life | Notices residents must confirm reading (the office sees who has not); Guest rooms for visiting family (request, confirm without double-booking, fee marked paid); parcels held at the hall desk (logged by staff, the student sees them waiting on their home page, marked handed over); facility bookings by the slot (common room, courts, music room: residents book up to a week ahead, one slot a day each, others see a slot as taken without a name); Notices and events, visitor log (students can tell the gate whom to expect; one click signs them in), lost and found, hall and mess elections with secret ballot |
 
+Light and dark: the button next to Sign out cycles Auto (follows the device), Light and Dark, kept per
+browser. Printed pages (receipts, letters, reports, cheques) stay black on white either way.
+
 Roles: admin, controlling warden, hall warden, hall clerk, mess manager, student. The database
 enforces them with row-level security, so the web app and the agent tools get the same answer.
 

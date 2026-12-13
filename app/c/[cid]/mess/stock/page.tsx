@@ -29,9 +29,9 @@ export default async function Stock({ params, searchParams }: PageProps<'/c/[cid
         Groceries received and issued to the kitchen. The balance is the sum of every entry, so a mistake is put right with another entry, not an edit. Items at or below their low mark are flagged.
       </PageTitle>
       <MessTabs cid={cid} messId={mess.id} current="stock" />
-      {low.length > 0 && <p className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-[15px] text-amber-900">Running low: {low.map((i) => `${i.name} (${qty(i.balance)} ${i.unit})`).join(', ')}.</p>}
+      {low.length > 0 && <p className="mb-6 rounded-2xl border border-[var(--warn)]/40 bg-[var(--warn-soft)] px-4 py-3 text-[15px] text-[var(--warn)]">Running low: {low.map((i) => `${i.name} (${qty(i.balance)} ${i.unit})`).join(', ')}.</p>}
       {cost.spent > 0 && (
-        <div className="mb-6 grid grid-cols-3 gap-3">
+        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Stat label="Groceries this month" value={rupees(cost.spent)} />
           <Stat label={cost.counted === 'scanned' ? 'Plates served' : 'Plates expected'} value={String(cost.plates)} />
           <Stat label="Cost a plate" value={cost.perPlate != null ? rupees(Math.round(cost.perPlate * 100) / 100) : '—'} />
@@ -46,7 +46,7 @@ export default async function Stock({ params, searchParams }: PageProps<'/c/[cid
                 <thead><tr className="mono-label"><th className="pb-2 font-normal">Item</th><th className={`${num} pb-2 font-normal`}>Balance</th><th className={`${num} pb-2 font-normal`}>Issued, 7 days</th><th className={`${num} pb-2 font-normal`}>Lasts about</th></tr></thead>
                 <tbody>
                   {items.map((i) => (
-                    <tr key={i.id} className={`border-t border-[var(--rule)] ${i.low ? 'text-amber-800' : ''}`}>
+                    <tr key={i.id} className={`border-t border-[var(--rule)] ${i.low ? 'text-[var(--warn)]' : ''}`}>
                       <td className="py-2.5">{i.name}{i.low && <span className="ml-2 text-xs font-semibold uppercase">low</span>}</td>
                       <td className={num}>{qty(i.balance)} {i.unit}</td>
                       <td className={num}>{i.used_7d ? `${qty(i.used_7d)} ${i.unit}` : '—'}</td>

@@ -60,7 +60,7 @@ export default async function Complaints({ params, searchParams }: PageProps<'/c
       <nav className="mb-6 flex flex-wrap gap-2" aria-label="Filter complaints">
         {[['active', 'Not closed'], ['open', 'Open'], ['in_progress', 'In progress'], ['closed', 'Closed'], ['all', 'All']].map(([k, label]) => (
           <Link key={k} href={`?status=${k}`} aria-current={k === filter ? 'page' : undefined}
-            className={`rounded-full border px-4 py-2 text-sm ${k === filter ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : 'border-[var(--rule)] bg-white/70 text-[var(--muted-ink)]'}`}>{label}</Link>
+            className={`rounded-full border px-4 py-2 text-sm ${k === filter ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]' : 'border-[var(--rule)] bg-[var(--field)] text-[var(--muted-ink)]'}`}>{label}</Link>
         ))}
       </nav>
       <Panel>
@@ -72,10 +72,10 @@ export default async function Complaints({ params, searchParams }: PageProps<'/c
 
 function Row({ cid, c, staff }: { cid: string; c: Complaint; staff?: boolean }) {
   return (
-    <Link href={`/c/${cid}/complaints/${c.id}`} className="block border-t border-[var(--rule)] py-3 first:border-t-0 hover:bg-white/60">
+    <Link href={`/c/${cid}/complaints/${c.id}`} className="block border-t border-[var(--rule)] py-3 first:border-t-0 hover:bg-[var(--hover)]">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-medium">{c.title}</span>
-        <span className={`mono-label ${c.status === 'open' ? 'text-red-700' : c.status === 'in_progress' ? 'text-amber-700' : ''}`}>{STATUSES[c.status]}</span>
+        <span className={`mono-label ${c.status === 'open' ? 'text-[var(--danger)]' : c.status === 'in_progress' ? 'text-[var(--warn)]' : ''}`}>{STATUSES[c.status]}</span>
       </div>
       <div className="text-sm text-[var(--muted-ink)]">
         {CATEGORIES[c.category]}{staff ? ` · ${c.student}, ${c.hall}${c.room ? ` ${c.room}` : ''}` : ''} · {ago(c.created_at)}{c.atrs ? ` · ${c.atrs} report${c.atrs > 1 ? 's' : ''}` : ''}

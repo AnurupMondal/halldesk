@@ -18,7 +18,7 @@ export function ActionForm({ action, submit, children, className = 'grid gap-4',
   // React resets a form after every action, which would wipe what was typed when the action
   // returns an error. So we submit ourselves and clear the fields only on success.
   useEffect(() => { if (state?.ok) form.current?.reset() }, [state])
-  const buttonClass = tone === 'primary' ? 'bg-[var(--accent-ink)] text-white' : tone === 'danger' ? 'bg-red-600 text-white' : ''
+  const buttonClass = tone === 'primary' ? 'bg-[var(--accent-fill)] text-white' : tone === 'danger' ? 'bg-red-600 text-white' : ''
   return (
     <form ref={form} action={formAction} className={className} onSubmit={(e) => {
       e.preventDefault()
@@ -26,9 +26,9 @@ export function ActionForm({ action, submit, children, className = 'grid gap-4',
       startTransition(() => formAction(data))
     }}>
       {children}
-      {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <p role="alert" className="text-sm text-[var(--danger)]">{state.error}</p>}
       {state?.ok && (
-        <p role="status" className="text-sm text-emerald-800">
+        <p role="status" className="text-sm text-[var(--ok)]">
           {state.ok}
           {state.link && <CopyLink url={state.link} />}
         </p>
@@ -64,7 +64,7 @@ export function TextArea({ label, name, ...rest }: { label: string; name: string
   return (
     <label className="grid gap-1.5">
       <span className="mono-label">{label}</span>
-      <textarea name={name} rows={3} className="rounded-2xl border border-[var(--rule)] bg-white/70 px-4 py-3 text-[15px] outline-none focus:border-[var(--accent-ink)]" {...rest} />
+      <textarea name={name} rows={3} className="rounded-2xl border border-[var(--rule)] bg-[var(--field)] px-4 py-3 text-[15px] outline-none focus:border-[var(--accent-ink)]" {...rest} />
     </label>
   )
 }
@@ -73,7 +73,7 @@ export function FileField({ label, name, accept, hint }: { label: string; name: 
   return (
     <label className="grid gap-1.5">
       <span className="mono-label">{label}</span>
-      <input type="file" name={name} accept={accept} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[var(--ink)] file:px-4 file:py-2 file:text-white" />
+      <input type="file" name={name} accept={accept} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[var(--ink)] file:px-4 file:py-2 file:text-[var(--paper)]" />
       {hint && <span className="text-xs text-[var(--muted-ink)]">{hint}</span>}
     </label>
   )
@@ -83,7 +83,7 @@ export function FileField({ label, name, accept, hint }: { label: string; name: 
 export function CopyLink({ url }: { url: string }) {
   return (
     <span className="mt-2 flex min-w-0 max-w-full items-center gap-2">
-      <code className="min-w-0 truncate rounded-lg bg-white/80 px-2 py-1 text-xs text-[var(--ink)]">{url}</code>
+      <code className="min-w-0 truncate rounded-lg bg-[var(--field)] px-2 py-1 text-xs text-[var(--ink)]">{url}</code>
       <GlassButton type="button" size="sm" onClick={() => navigator.clipboard.writeText(url)}>Copy</GlassButton>
     </span>
   )

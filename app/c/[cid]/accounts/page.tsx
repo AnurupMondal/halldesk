@@ -56,10 +56,10 @@ export default async function Accounts({ params, searchParams }: PageProps<'/c/[
                     <tr key={h.id} className="border-t border-[var(--rule)]">
                       <td className="py-2">{h.name}</td>
                       <td className={`${num} py-2`}>{hmc
-                        ? <input name={`share_${h.id}`} defaultValue={String(h.share)} inputMode="decimal" aria-label={`Share for ${h.name}`} className="w-28 rounded-lg border border-[var(--rule)] bg-white/80 px-2 py-1 text-right" />
+                        ? <input name={`share_${h.id}`} defaultValue={String(h.share)} inputMode="decimal" aria-label={`Share for ${h.name}`} className="w-28 rounded-lg border border-[var(--rule)] bg-[var(--field)] px-2 py-1 text-right" />
                         : rupees(h.share)}</td>
                       <td className={`${num} py-2`}>{rupees(h.spent)}</td>
-                      <td className={`${num} py-2 ${h.spent > h.share ? 'font-semibold text-red-700' : ''}`}>{h.spent > h.share ? `Over by ${rupees(h.spent - h.share)}` : rupees(h.share - h.spent)}</td>
+                      <td className={`${num} py-2 ${h.spent > h.share ? 'font-semibold text-[var(--danger)]' : ''}`}>{h.spent > h.share ? `Over by ${rupees(h.spent - h.share)}` : rupees(h.share - h.spent)}</td>
                     </tr>
                   ))}
                 </tbody>

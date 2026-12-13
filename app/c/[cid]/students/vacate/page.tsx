@@ -38,7 +38,7 @@ export default async function VacateMany({ params, searchParams }: PageProps<'/c
               {residents.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 border-t border-[var(--rule)] py-3 sm:odd:pr-4">
                   <Checkbox name={`vacate_${r.id}`} checked={false} label={r.name} description={`Room ${r.room}`} color="#3d3df5" />
-                  {showDues && r.due > 0 && <span className="shrink-0 text-sm text-[#b42318]">owes {rupees(r.due)}</span>}
+                  {showDues && r.due > 0 && <span className="shrink-0 text-sm text-[var(--danger)]">owes {rupees(r.due)}</span>}
                 </li>
               ))}
             </ul>

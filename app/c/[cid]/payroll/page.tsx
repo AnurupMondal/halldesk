@@ -51,7 +51,7 @@ export default async function Payroll({ params, searchParams }: PageProps<'/c/[c
 
       <Panel title="All payrolls" className="mt-6">
         {runs.length ? runs.map((r) => (
-          <Link key={r.id} href={`/c/${cid}/payroll/${r.id}`} className="flex flex-wrap items-baseline justify-between gap-3 border-t border-[var(--rule)] py-2.5 text-[15px] first:border-t-0 hover:bg-white/60">
+          <Link key={r.id} href={`/c/${cid}/payroll/${r.id}`} className="flex flex-wrap items-baseline justify-between gap-3 border-t border-[var(--rule)] py-2.5 text-[15px] first:border-t-0 hover:bg-[var(--hover)]">
             <span>{monthName(r.month)}</span>
             <span className="mono-label">{r.discarded_at ? 'Discarded' : r.approved_at ? 'Approved' : 'Waiting for approval'}</span>
             <span className="tabular-nums">{rupees(r.total)}</span>

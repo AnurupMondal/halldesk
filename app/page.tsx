@@ -22,7 +22,7 @@ export default async function Home() {
         <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
           <div className="grid content-start gap-3">
             {colleges.map((c) => (
-              <Link key={c.id} href={`/c/${c.id}`} className="group flex items-center justify-between rounded-3xl border border-[var(--rule)] bg-white/75 p-6 hover:border-[var(--accent-ink)]">
+              <Link key={c.id} href={`/c/${c.id}`} className="group flex items-center justify-between rounded-3xl border border-[var(--rule)] bg-[var(--surface)] p-6 hover:border-[var(--accent-ink)]">
                 <div>
                   <div className="text-xl font-semibold tracking-tight">{c.name}</div>
                   <div className="mono-label mt-1">{c.roles.map((r) => ROLE_NAMES[r]).join(' · ')}</div>

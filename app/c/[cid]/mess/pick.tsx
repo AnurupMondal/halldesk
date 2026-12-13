@@ -22,7 +22,7 @@ export async function MessTabs({ cid, messId, current }: { cid: string; messId?:
     <nav className="no-print mb-8 flex flex-wrap gap-2" aria-label="Mess sections">
       {tabs.map(([key, name]) => (
         <Link key={key} href={`/c/${cid}/mess${key ? `/${key}` : ''}${q}`} aria-current={key === current ? 'page' : undefined}
-          className={`rounded-full border px-4 py-2 text-sm ${key === current ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : 'border-[var(--rule)] bg-white/70 text-[var(--muted-ink)]'}`}>
+          className={`rounded-full border px-4 py-2 text-sm ${key === current ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]' : 'border-[var(--rule)] bg-[var(--field)] text-[var(--muted-ink)]'}`}>
           {name}
         </Link>
       ))}

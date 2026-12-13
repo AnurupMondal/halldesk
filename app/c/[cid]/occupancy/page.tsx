@@ -45,7 +45,7 @@ export default async function Occupancy({ params }: PageProps<'/c/[cid]/occupanc
             <ul className="flex flex-wrap gap-1.5" aria-label={`Rooms in ${h.name}`}>
               {rooms.filter((r) => r.hall_id === h.id).map((r) => (
                 <li key={r.id} title={`${r.number}: ${r.taken} of ${r.capacity}${r.out_reason ? ` · out of service: ${r.out_reason}` : ''}`}
-                  className={`rounded-lg border px-2 py-1 font-mono text-xs tabular-nums ${r.out_reason ? 'border-dashed border-amber-600 bg-amber-50 text-amber-800' : r.taken >= r.capacity ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : r.taken ? 'border-[var(--accent-ink)] bg-indigo-50 text-[var(--accent-ink)]' : 'border-[var(--rule)] bg-white text-[var(--muted-ink)]'}`}>
+                  className={`rounded-lg border px-2 py-1 font-mono text-xs tabular-nums ${r.out_reason ? 'border-dashed border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]' : r.taken >= r.capacity ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]' : r.taken ? 'border-[var(--accent-ink)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--muted-ink)]/50 bg-transparent text-[var(--ink)]'}`}>
                   <Link href={`/c/${cid}/rooms/${r.id}`}>{r.number} <span className="opacity-70">{r.taken}/{r.capacity}</span>{r.out_reason && <span className="sr-only"> out of service</span>}</Link>
                 </li>
               ))}
@@ -53,7 +53,7 @@ export default async function Occupancy({ params }: PageProps<'/c/[cid]/occupanc
           </Panel>
         )) : <Empty>No halls yet.</Empty>}
       </div>
-      <p className="mono-label mt-6">Dark: full · Indigo: part filled · White: empty · Dashed amber: out of service</p>
+      <p className="mono-label mt-6">Solid: full · Indigo: part filled · Outlined: empty · Dashed amber: out of service</p>
       {mine.length > 0 && (
         <Panel title="Rooms out of service" className="mt-8">
           {down.length ? down.map((r) => (

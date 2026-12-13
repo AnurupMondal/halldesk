@@ -25,7 +25,7 @@ export default async function IdCard({ params }: PageProps<'/c/[cid]/students/[s
         <p className="text-sm text-[var(--muted-ink)]">Prints at bank-card size (85.6 × 54 mm). Cut along the border.</p>
         <PrintButton />
       </div>
-      <article className="flex h-[54mm] w-[85.6mm] flex-col overflow-hidden rounded-[3mm] border border-black bg-white text-[8pt] leading-tight text-black">
+      <article className="paper flex h-[54mm] w-[85.6mm] flex-col overflow-hidden rounded-[3mm] border border-black bg-white text-[8pt] leading-tight text-black">
         <header className="flex items-baseline justify-between bg-[#3d3df5] px-[3mm] py-[1.6mm] text-white">
           <span className="truncate font-semibold">{college.name}</span>
           <span className="shrink-0 pl-2 text-[6.5pt] uppercase tracking-wider opacity-90">Hall identity card</span>

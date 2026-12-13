@@ -20,6 +20,7 @@ const ROLES: { title: string; who: string; items: [string, string][] }[] = [
       ['Let a parent see how you are doing', 'Overview → Share with a parent (a link that works 30 days)'],
       ['Print your ID card or allotment letter', 'Overview → Your room'],
       ['Download everything the hall holds about you', 'Overview → Your contact details'],
+      ['Switch between light and dark', 'The button next to Sign out: Auto follows your device, then Light, then Dark'],
     ],
   },
   {

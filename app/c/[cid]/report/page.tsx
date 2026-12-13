@@ -39,7 +39,7 @@ export default async function MorningReport({ params, searchParams }: PageProps<
   const away = data.leaves.filter((l) => l.to_date >= t)
 
   return (
-    <article className="mx-auto max-w-[210mm] bg-white p-10 text-[14px] leading-relaxed shadow-sm print:p-0 print:shadow-none">
+    <article className="paper mx-auto max-w-[210mm] bg-white p-10 text-[14px] leading-relaxed shadow-sm print:p-0 print:shadow-none">
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
         {halls.length > 1 ? (
           <form className="flex gap-2">

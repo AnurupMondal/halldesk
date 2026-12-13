@@ -33,7 +33,7 @@ export default async function Elections({ params }: PageProps<'/c/[cid]/life/ele
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Panel title="Elections">
           {elections.length ? elections.map((e) => (
-            <Link key={e.id} href={`/c/${cid}/life/elections/${e.id}`} className="block border-t border-[var(--rule)] py-3 first:border-t-0 hover:bg-white/60">
+            <Link key={e.id} href={`/c/${cid}/life/elections/${e.id}`} className="block border-t border-[var(--rule)] py-3 first:border-t-0 hover:bg-[var(--hover)]">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-medium">{e.title}</span>
                 <span className={`mono-label ${e.state === 'open' ? 'text-[var(--accent-ink)]' : ''}`}>{STATE[e.state]}</span>

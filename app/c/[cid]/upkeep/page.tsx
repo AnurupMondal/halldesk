@@ -31,7 +31,7 @@ export default async function UpkeepPage({ params }: PageProps<'/c/[cid]/upkeep'
             <div key={t.id} className="grid gap-3 border-t border-[var(--rule)] py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
               <div className="min-w-0">
                 <b>{t.name}</b> <span className="text-sm text-[var(--muted-ink)]">· {t.hall} · every {t.every_days} days{t.last_done ? ` · last done ${day(t.last_done)}` : ''}</span>
-                <span className={`block text-sm ${t.days_left == null || t.days_left <= 0 ? 'font-medium text-red-700' : 'text-[var(--muted-ink)]'}`}>{when(t)}</span>
+                <span className={`block text-sm ${t.days_left == null || t.days_left <= 0 ? 'font-medium text-[var(--danger)]' : 'text-[var(--muted-ink)]'}`}>{when(t)}</span>
               </div>
               {runs(t.hall_id) && (
                 <div className="flex flex-wrap items-end gap-2">

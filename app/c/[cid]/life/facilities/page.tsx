@@ -43,7 +43,7 @@ export default async function Facilities({ params, searchParams }: PageProps<'/c
       <nav className="mb-6 flex flex-wrap gap-2" aria-label="Day">
         {days.map((d) => (
           <Link key={d} href={`?day=${d}`} aria-current={d === day ? 'page' : undefined}
-            className={`rounded-full border px-3 py-1.5 text-sm ${d === day ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : 'border-[var(--rule)] bg-white/70 text-[var(--muted-ink)]'}`}>
+            className={`rounded-full border px-3 py-1.5 text-sm ${d === day ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]' : 'border-[var(--rule)] bg-[var(--field)] text-[var(--muted-ink)]'}`}>
             {d === t ? 'Today' : dayName(d)}
           </Link>
         ))}

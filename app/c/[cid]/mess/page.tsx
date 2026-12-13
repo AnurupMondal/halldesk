@@ -9,7 +9,7 @@ import { listMessBills, listMesses, messPreview, monthName, monthStart, rupees }
 import { finaliseMessBillAction, reopenMessBillAction } from '../money-actions'
 import { MessTabs } from './pick'
 
-const cell = 'h-10 w-full rounded-xl border border-[var(--rule)] bg-white/80 px-3 text-[15px] outline-none focus:border-[var(--accent-ink)]'
+const cell = 'h-10 w-full rounded-xl border border-[var(--rule)] bg-[var(--field)] px-3 text-[15px] outline-none focus:border-[var(--accent-ink)]'
 
 export default async function MessBill({ params, searchParams }: PageProps<'/c/[cid]/mess'>) {
   const { cid } = await params

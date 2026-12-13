@@ -51,12 +51,12 @@ export default async function Reports({ params, searchParams }: PageProps<'/c/[c
                 <Section title="Spending" lines={SPENDING} rows={rows} total={cols ? total : undefined} sum="spending" />
                 <tr className="border-t-2 border-[var(--ink)] font-semibold">
                   <td className="py-2.5">Balance</td>
-                  {rows.map((r) => <td key={r.hall} className={`${num} ${r.balance < 0 ? 'text-red-700' : ''}`}>{rupees(r.balance)}</td>)}
+                  {rows.map((r) => <td key={r.hall} className={`${num} ${r.balance < 0 ? 'text-[var(--danger)]' : ''}`}>{rupees(r.balance)}</td>)}
                   {cols && <td className={num}>{rupees(total('balance'))}</td>}
                 </tr>
                 <tr>
                   <td className="pt-3 text-sm text-[var(--muted-ink)]">Expenses past the grant share</td>
-                  {rows.map((r) => <td key={r.hall} className={`${num} pt-3 text-sm ${r.overspent ? 'font-semibold text-red-700' : 'text-[var(--muted-ink)]'}`}>{r.overspent ? `Over by ${rupees(r.expenses - r.grant_share)}` : 'No'}</td>)}
+                  {rows.map((r) => <td key={r.hall} className={`${num} pt-3 text-sm ${r.overspent ? 'font-semibold text-[var(--danger)]' : 'text-[var(--muted-ink)]'}`}>{r.overspent ? `Over by ${rupees(r.expenses - r.grant_share)}` : 'No'}</td>)}
                   {cols && <td />}
                 </tr>
               </tbody>

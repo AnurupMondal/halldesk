@@ -34,7 +34,7 @@ export default async function InvitePage({ params }: PageProps<'/invite/[token]'
               </ActionForm>
             ) : (
               <div className="flex flex-wrap gap-3">
-                <GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white">
+                <GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-fill)] text-white">
                   <Link href={`/sign-up?email=${encodeURIComponent(invite.email)}&next=${back}`}>Create account</Link>
                 </GlassButton>
                 <GlassButton asChild size="lg">

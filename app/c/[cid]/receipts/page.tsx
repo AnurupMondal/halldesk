@@ -57,7 +57,7 @@ export default async function Receipts({ params, searchParams }: PageProps<'/c/[
       </div>
 
       <Panel>
-        <p className={`mb-4 text-sm ${gaps.length ? 'font-semibold text-red-700' : 'text-[var(--muted-ink)]'}`}>
+        <p className={`mb-4 text-sm ${gaps.length ? 'font-semibold text-[var(--danger)]' : 'text-[var(--muted-ink)]'}`}>
           {!lines.length ? 'No receipts yet this year.'
             : gaps.length ? `Missing receipt numbers: ${gaps.slice(0, 20).join(', ')}${gaps.length > 20 ? '…' : ''}. Every number should be present.`
             : `Numbers 1 to ${lines.length} all present, none missing.`}

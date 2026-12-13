@@ -31,7 +31,7 @@ async function StudentLeave({ cid }: { cid: string }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <div className="grid content-start gap-6">
           {pass && (
-            <section className="rounded-3xl bg-[var(--ink)] p-7 text-white" aria-label="Gate pass">
+            <section className="rounded-3xl bg-[#16161d] p-7 text-white ring-1 ring-white/10" aria-label="Gate pass">
               <div className="mono-label text-white/60">Gate pass · {pass.hall}{pass.room ? `, room ${pass.room}` : ''}</div>
               <div className="mt-2 text-3xl font-semibold">{pass.student}</div>
               <div className="mt-4 text-lg">{span(pass)}</div>
@@ -113,7 +113,7 @@ async function StaffLeave({ cid }: { cid: string }) {
             <div key={l.id} className="border-t border-[var(--rule)] py-4 first:border-t-0">
               <LeaveHead l={l} />
               <p className="mt-1 text-sm">
-                {l.out_at ? <>Out since {time(l.out_at)}{l.to_date < t && <strong className="text-red-700"> · due back {dayName(l.to_date)}</strong>}</> : l.from_date > addDays(t, 1) ? 'Leaves later' : 'Not gone yet'}
+                {l.out_at ? <>Out since {time(l.out_at)}{l.to_date < t && <strong className="text-[var(--danger)]"> · due back {dayName(l.to_date)}</strong>}</> : l.from_date > addDays(t, 1) ? 'Leaves later' : 'Not gone yet'}
               </p>
               {canGate && (l.out_at
                 ? <ActionForm action={gateAction.bind(null, cid, l.id, false)} submit="Mark back in" tone="plain" className="mt-2" />
