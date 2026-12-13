@@ -159,6 +159,12 @@ export function buildServer(userId: string) {
   tool('skip_meal', 'Skip a meal, or take the skip back, before the cutoff (students). Does not change the mess bill.',
     z.object({ college_id: college, day, meal, skip: z.boolean().default(true) }),
     async ({ college_id, day, meal, skip }, db) => { await needs(db, college_id, 'mess'); await meals.setSkip(db, college_id, day, meal, skip) })
+  tool('plates_by_diet', 'Expected plates on a day at a mess per meal and diet (veg, non_veg, jain, vegan, not_set).',
+    z.object({ college_id: college, mess_id: id('Mess'), date: date() }),
+    async ({ college_id, mess_id, date: d }, db) => { await needs(db, college_id, 'mess'); return meals.dietCounts(db, mess_id, d) })
+  tool('set_my_diet', 'As a student, say what you eat so the mess counts you in: veg, non_veg, jain or vegan.',
+    z.object({ college_id: college, diet: z.enum(['veg', 'non_veg', 'jain', 'vegan']) }),
+    async ({ college_id, diet }, db) => { await needs(db, college_id, 'mess'); await meals.setMyDiet(db, college_id, diet); return { ok: true } })
   tool('headcount', 'Expected diners per meal for the next days at a mess: residents less those on leave less skips.',
     z.object({ college_id: college, mess_id: id('Mess'), days: z.number().int().min(1).max(14).default(7) }),
     async ({ college_id, mess_id, days }, db) => { await needs(db, college_id, 'mess'); return meals.headcount(db, mess_id, money.today(), days) })

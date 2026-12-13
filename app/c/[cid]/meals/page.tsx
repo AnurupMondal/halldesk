@@ -3,16 +3,18 @@ import QRCode from 'qrcode'
 import { RateStars, SkipButton } from '@/components/meal-controls'
 import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
-import { addDays, dayName, getRules, listExtras, MEAL_NAMES, myMeals, myScanCode, type MyDay } from '@/lib/meals'
+import { addDays, dayName, DIETS, getRules, listExtras, MEAL_NAMES, myDiet, myMeals, myScanCode, type MyDay } from '@/lib/meals'
 import { monthName, rupees, today } from '@/lib/money'
-import { rateAction, skipAction } from '../meal-actions'
+import { dietAction, rateAction, skipAction } from '../meal-actions'
+import { ActionForm, SelectField } from '@/components/form'
 
 export default async function Meals({ params }: PageProps<'/c/[cid]/meals'>) {
   const { cid } = await params
   const { has, on } = await loadCollege(cid)
   if (!on('mess') || !has('student')) notFound()
   const t = today()
-  const { code, week, past, rules, extras } = await asMe(async (db) => ({
+  const { code, week, past, rules, extras, diet } = await asMe(async (db) => ({
+    diet: await myDiet(db, cid),
     code: await myScanCode(db, cid),
     week: await myMeals(db, cid, t, 7),
     past: await myMeals(db, cid, addDays(t, -2), 2),
@@ -63,6 +65,13 @@ export default async function Meals({ params }: PageProps<'/c/[cid]/meals'>) {
               <p className="mt-2 text-center text-xs text-[var(--muted-ink)]">One scan per meal. Keep this code to yourself.</p>
             </Panel>
           )}
+          <Panel title="What you eat">
+            <ActionForm action={dietAction.bind(null, cid)} submit="Save" tone="plain" className="grid gap-3">
+              <SelectField label="Diet" name="diet" defaultValue={diet ?? ''} placeholder="Choose one"
+                options={(['veg', 'non_veg', 'jain', 'vegan'] as const).map((k) => ({ value: k, label: DIETS[k] }))} />
+            </ActionForm>
+            <p className="mt-2 text-xs text-[var(--muted-ink)]">The mess counts plates of each kind from this.</p>
+          </Panel>
           {toRate.length > 0 && (
             <Panel title="How was it?">
               {toRate.slice(0, 6).map((m) => (

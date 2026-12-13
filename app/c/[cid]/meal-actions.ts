@@ -154,3 +154,12 @@ export async function takeRollAction(cid: string, hallId: string, date: string, 
     return { ok: `Saved: ${r.present} present, ${r.absent_n} absent, ${r.on_leave} on leave.` }
   })
 }
+
+export async function dietAction(cid: string, _: FormState, d: FormData) {
+  return attempt(cid, async () => {
+    const diet = String(d.get('diet') ?? '')
+    if (diet && !(diet in meals.DIETS) || diet === 'not_set') return { error: 'Choose one of the options' }
+    await asMe((db) => meals.setMyDiet(db, cid, diet))
+    return { ok: 'Saved. The mess will count you in.' }
+  })
+}

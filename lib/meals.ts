@@ -262,3 +262,18 @@ export async function absentees(db: Db, hallId: string, days = 30) {
   const { rows } = await db.query(`select * from app.absentees($1, $2)`, [hallId, days])
   return rows as { student_id: string; name: string; nights: number; last: string }[]
 }
+
+// Diet --------------------------------------------------------------------------------------
+
+export const DIETS = { veg: 'Vegetarian', non_veg: 'Non-vegetarian', jain: 'Jain', vegan: 'Vegan', not_set: 'Not chosen' } as const
+export type Diet = keyof typeof DIETS
+export async function myDiet(db: Db, collegeId: string) {
+  const { rows } = await db.query(`select diet from students where id = app.my_student($1)`, [collegeId])
+  return (rows[0]?.diet ?? null) as Exclude<Diet, 'not_set'> | null
+}
+export const setMyDiet = (db: Db, collegeId: string, diet: string) => call(db.query(`select app.set_my_diet($1, $2)`, [collegeId, diet]))
+/** Plates to make on day `d`, per meal and diet. */
+export async function dietCounts(db: Db, messId: string, d: string) {
+  const { rows } = await call(db.query(`select * from app.diet_counts($1, $2)`, [messId, d]))
+  return rows as { meal: string; diet: Diet; expected: number }[]
+}

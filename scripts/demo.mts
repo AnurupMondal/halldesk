@@ -76,6 +76,7 @@ const ids = await withUser(user.id, 'web', async (db) => {
 
 // What students would do themselves.
 await asSystem(async (c) => {
+  await c.query(`update students set diet = (array['veg', 'veg', 'non_veg', 'non_veg', 'non_veg', 'jain', 'vegan'])[1 + abs(hashtext(id::text)) % 7] where college_id = $1`, [college])
   const [a, b, d] = ids.students
   await c.query(`insert into complaints (college_id, student_id, hall_id, mess_id, category, title, details) values
     ($1, $2, $3, null, 'repair', 'Ceiling fan not working in room', 'Fan makes a noise and stops after a few minutes.'),

@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { num } from '@/components/filters'
 import { Empty, PageTitle, Panel, Stat } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
-import { dayName, headcount, MEAL_NAMES, recentRatings } from '@/lib/meals'
+import { dayName, dietCounts, DIETS, headcount, MEAL_NAMES, recentRatings } from '@/lib/meals'
 import { today } from '@/lib/money'
 import { MessTabs, pickMess } from '../pick'
 
@@ -14,7 +14,7 @@ export default async function Headcount({ params, searchParams }: PageProps<'/c/
   const { mess } = await pickMess(cid, sp.mess)
   if (!mess) notFound()
   const t = today()
-  const { rows, ratings } = await asMe(async (db) => ({ rows: await headcount(db, mess.id, t, 7), ratings: await recentRatings(db, mess.id) }))
+  const { rows, ratings, diets } = await asMe(async (db) => ({ rows: await headcount(db, mess.id, t, 7), ratings: await recentRatings(db, mess.id), diets: await dietCounts(db, mess.id, t) }))
   const todays = rows.filter((r) => r.day === t)
   const days = Object.entries(Object.groupBy(rows, (r) => r.day))
   const meals = [...new Set(rows.map((r) => r.meal))]
@@ -29,6 +29,24 @@ export default async function Headcount({ params, searchParams }: PageProps<'/c/
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
         {todays.map((r) => <Stat key={r.meal} label={`${MEAL_NAMES[r.meal]} today`} value={String(r.expected)} note={`${r.scanned} scanned · ${r.skipped} skipped · ${r.away} away`} />)}
       </div>
+
+      {diets.length > 0 && (
+        <Panel title="Today’s plates by diet" className="mb-6">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[15px]">
+              <thead><tr className="mono-label"><th className="pb-2 font-normal">Diet</th>{meals.map((m) => <th key={m} className={`pb-2 font-normal ${num}`}>{MEAL_NAMES[m]}</th>)}</tr></thead>
+              <tbody>
+                {(Object.keys(DIETS) as (keyof typeof DIETS)[]).filter((k) => diets.some((x) => x.diet === k)).map((k) => (
+                  <tr key={k} className="border-t border-[var(--rule)]">
+                    <td className="py-2.5 pr-3">{DIETS[k]}</td>
+                    {meals.map((m) => <td key={m} className={`${num} font-medium`}>{diets.find((x) => x.diet === k && x.meal === m)?.expected ?? 0}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <Panel title="Next seven days">

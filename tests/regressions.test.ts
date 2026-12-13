@@ -81,3 +81,16 @@ it('a no-dues certificate sees dues owed to another hall', async () => {
   expect(c.stays.map((x) => x.hall)).toEqual(['Nilgiri', 'Other'])
   await expect(as(cook, (db) => money.clearanceOf(db, anil))).rejects.toThrow(/Only the hall office/)
 })
+
+it('counts plates by diet, adding up to the headcount', async () => {
+  await as(kid, (db) => meals.setMyDiet(db, college, 'jain'))
+  await expect(as(cook, (db) => meals.setMyDiet(db, college, 'veg'))).rejects.toThrow(/Only a student/)
+  const t = (await pool.query(`select app.today()::text d`)).rows[0].d
+  const counts = await as(cook, (db) => meals.dietCounts(db, mess, t))
+  const heads = await as(cook, (db) => meals.headcount(db, mess, t, 1))
+  for (const h of heads) {
+    expect(counts.filter((c) => c.meal === h.meal).reduce((n, c) => n + c.expected, 0)).toBe(h.expected)
+    expect(counts.find((c) => c.meal === h.meal && c.diet === 'jain')?.expected).toBe(1)
+  }
+  expect(heads.length).toBeGreaterThan(0)
+})
