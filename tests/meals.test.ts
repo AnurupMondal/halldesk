@@ -148,3 +148,46 @@ describe('ratings', () => {
     expect(await as(cook, (db) => meals.recentRatings(db, mess))).toEqual([expect.objectContaining({ meal: 'dinner', average: 4, comments: ['Good paneer'] })])
   })
 })
+
+describe('extras and guest meals', () => {
+  it('adds priced items at the counter to the month’s mess bill', async () => {
+    const thisMonth = `${today.slice(0, 7)}-01`
+    const before = (await as(cook, (db) => money.messPreview(db, mess, thisMonth))).find((l) => l.student_id === anil)!
+    const { id, student } = await as(cook, (db) => meals.addExtra(db, mess, anilCode, 'Guest lunch', 80))
+    expect(student).toBe('Anil')
+    await expect(as(kid, (db) => meals.addExtra(db, mess, anilCode, 'Free food', 1))).rejects.toThrow(/Only mess staff/)
+    await expect(as(cook, (db) => meals.addExtra(db, mess, 'ZZZZZZZZ', 'x', 1))).rejects.toThrow(/not recognised/)
+    await expect(as(cook, (db) => meals.addExtra(db, mess, anilCode, 'x', -5))).rejects.toThrow(/price/)
+    const after = (await as(cook, (db) => money.messPreview(db, mess, thisMonth))).find((l) => l.student_id === anil)!
+    expect([after.extras, after.amount - before.amount]).toEqual([80, 80])
+    expect((await as(kid2, (db) => meals.listExtras(db, { month: thisMonth })))).toEqual([])
+    expect((await as(kid, (db) => meals.listExtras(db, { month: thisMonth }))).map((x) => x.item)).toEqual(['Guest lunch'])
+
+    await as(cook, (db) => meals.reverseExtra(db, id, 'Guest did not come'))
+    await expect(as(cook, (db) => meals.reverseExtra(db, id, 'again'))).rejects.toThrow(/Already reversed/)
+    expect((await as(cook, (db) => money.messPreview(db, mess, thisMonth))).find((l) => l.student_id === anil)!.extras).toBe(0)
+  })
+
+  it('go on next month’s bill once this month’s is posted', async () => {
+    const thisMonth = `${today.slice(0, 7)}-01`
+    const next = new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 10)
+    await as(cook, (db) => money.finaliseMessBill(db, mess, thisMonth, []))
+    const { billMonth } = await as(cook, (db) => meals.addExtra(db, mess, anilCode, 'Sweet', 30))
+    expect(billMonth).toBe(next)
+    expect((await as(cook, (db) => money.messPreview(db, mess, next))).find((l) => l.student_id === anil)!.extras).toBe(30)
+  })
+})
+
+describe('caterer scorecard', () => {
+  it('sums ratings, scans against headcount, and mess complaints', async () => {
+    const thisMonth = `${today.slice(0, 7)}-01`
+    const { fileComplaint } = await import('@/lib/complaints')
+    await as(kid, (db) => fileComplaint(db, college, { category: 'mess', title: 'Dal too salty' }))
+    const s = await as(warden, (db) => meals.scorecard(db, mess, thisMonth))
+    expect(s.meals.map((m) => m.meal)).toEqual(['breakfast', 'lunch', 'snacks', 'dinner'])
+    expect(s.meals.find((m) => m.meal === 'dinner')!.scanned).toBeGreaterThanOrEqual(1)
+    expect(s.expected).toBeGreaterThan(s.scanned)
+    expect(s.complaints).toMatchObject({ filed: 1, open: 1, closed: 0, median_hours: null })
+    await expect(as(kid, (db) => meals.scorecard(db, mess, thisMonth))).rejects.toThrow(/cannot see/)
+  })
+})

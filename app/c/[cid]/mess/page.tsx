@@ -41,7 +41,7 @@ export default async function MessBill({ params, searchParams }: PageProps<'/c/[
                     {lines.map((l) => (
                       <tr key={l.student_id} className="border-t border-[var(--rule)] align-middle">
                         <td className="py-2 pr-3">{l.name}<div className="text-xs text-[var(--muted-ink)]">{l.hall}</div></td>
-                        <td className={`${num} pr-3`}>{l.days}{l.rebate_days > 0 && <div className="text-xs text-[var(--muted-ink)]">{l.rebate_days} on leave</div>}</td>
+                        <td className={`${num} pr-3`}>{l.days}{l.rebate_days > 0 && <div className="text-xs text-[var(--muted-ink)]">{l.rebate_days} on leave</div>}{l.extras !== 0 && <div className="text-xs text-[var(--muted-ink)]">+{rupees(l.extras)} extras</div>}</td>
                         <td className="py-2 pr-3">
                           <input type="hidden" name="student" value={l.student_id} />
                           <input name={`amount_${l.student_id}`} type="number" min={0} step="0.01" defaultValue={l.amount} aria-label={`Mess charge for ${l.name}`} className={`${cell} text-right tabular-nums`} disabled={!canFinalise} />

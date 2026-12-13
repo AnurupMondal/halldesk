@@ -175,3 +175,43 @@ export async function leaveForParent(db: Db, token: string) {
 export async function parentDecide(db: Db, token: string, approve: boolean) {
   await call(db.query(`select app.parent_decide($1, $2)`, [token, approve]))
 }
+
+// Extras and guest meals ------------------------------------------------------
+
+export type Extra = { id: string; student: string; day: string; bill_month: string; item: string; amount: number; reverses: string | null; reason: string | null; reversed: boolean; created_at: Date }
+
+export async function addExtra(db: Db, messId: string, code: string, item: string, amount: number) {
+  const { rows } = await call(db.query(`select app.add_extra($1, $2, $3, $4) as id`, [messId, code, item, amount]))
+  const { rows: who } = await db.query(`select s.name, x.bill_month::text from mess_extras x join students s on s.id = x.student_id where x.id = $1`, [rows[0].id])
+  return { id: rows[0].id as string, student: who[0]?.name as string, billMonth: who[0]?.bill_month as string }
+}
+
+export const reverseExtra = (db: Db, id: string, why: string) => call(db.query(`select app.reverse_extra($1, $2)`, [id, why]))
+
+/** Extras on mess bills from a month on: a mess's, or what row-level security leaves (a student's own). */
+export async function listExtras(db: Db, opts: { messId?: string; studentId?: string; month: string }) {
+  const { rows } = await db.query(`
+    select x.id, s.name as student, x.day::text, x.bill_month::text, x.item, x.amount::float, x.reverses, x.reason, x.created_at,
+           exists (select 1 from mess_extras r where r.reverses = x.id) as reversed
+    from mess_extras x join students s on s.id = x.student_id
+    where ($1::uuid is null or x.mess_id = $1) and ($2::uuid is null or x.student_id = $2)
+      and x.bill_month >= $3::date
+    order by x.created_at desc`, [opts.messId ?? null, opts.studentId ?? null, opts.month])
+  return rows as Extra[]
+}
+
+// Caterer scorecard -----------------------------------------------------------
+
+export async function scorecard(db: Db, messId: string, month: string) {
+  const { rows: meals } = await call(db.query(`select meal, ratings, avg_stars::float, expected, scanned from app.scorecard($1, $2)`, [messId, month]))
+  const { rows: [complaints] } = await call(db.query(`select filed, closed, open, median_hours::float from app.complaint_score($1, $2)`, [messId, month]))
+  const rated = meals.reduce((t, m) => t + m.ratings, 0)
+  const stars = rated ? meals.reduce((t, m) => t + (m.avg_stars ?? 0) * m.ratings, 0) / rated : null
+  const expected = meals.reduce((t, m) => t + m.expected, 0)
+  const scanned = meals.reduce((t, m) => t + m.scanned, 0)
+  return {
+    meals: meals as { meal: Meal; ratings: number; avg_stars: number | null; expected: number; scanned: number }[],
+    complaints: complaints as { filed: number; closed: number; open: number; median_hours: number | null },
+    rated, stars, expected, scanned,
+  }
+}

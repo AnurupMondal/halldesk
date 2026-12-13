@@ -5,6 +5,7 @@ import type { FormState } from '@/components/form'
 import { asMe } from '@/lib/college'
 import * as hall from '@/lib/hall'
 import * as meals from '@/lib/meals'
+import { monthName, today } from '@/lib/money'
 
 const text = (d: FormData, k: string) => String(d.get(k) ?? '').trim()
 const whole = (d: FormData, k: string) => Number(text(d, k))
@@ -100,4 +101,26 @@ export async function cancelLeaveAction(cid: string, id: string) {
 
 export async function gateAction(cid: string, id: string, goingOut: boolean) {
   return attempt(cid, async () => { await asMe((db) => meals.markGate(db, id, goingOut)); return { ok: goingOut ? 'Marked out.' : 'Marked back in.' } })
+}
+
+export async function addExtraAction(cid: string, messId: string, _: FormState, d: FormData): Promise<FormState> {
+  try {
+    const price = Number(String(d.get('amount') ?? '').replace(/[₹,\s]/g, ''))
+    const { student, billMonth } = await asMe((db) => meals.addExtra(db, messId, String(d.get('code') ?? ''), String(d.get('item') ?? ''), price))
+    revalidatePath(`/c/${cid}/mess`, 'layout')
+    const later = billMonth > `${today().slice(0, 7)}-01`
+    return { ok: later ? `This month’s bill is already posted, so it goes on ${student}’s ${monthName(billMonth)} bill.` : `Added to ${student}’s mess bill.` }
+  } catch (e) {
+    return { error: hall.friendly(e).message }
+  }
+}
+
+export async function reverseExtraAction(cid: string, id: string, _: FormState, d: FormData): Promise<FormState> {
+  try {
+    await asMe((db) => meals.reverseExtra(db, id, String(d.get('reason') ?? '')))
+    revalidatePath(`/c/${cid}/mess`, 'layout')
+    return { ok: 'Reversed.' }
+  } catch (e) {
+    return { error: hall.friendly(e).message }
+  }
 }

@@ -3,8 +3,8 @@ import QRCode from 'qrcode'
 import { RateStars, SkipButton } from '@/components/meal-controls'
 import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
-import { addDays, dayName, getRules, MEAL_NAMES, myMeals, myScanCode, type MyDay } from '@/lib/meals'
-import { today } from '@/lib/money'
+import { addDays, dayName, getRules, listExtras, MEAL_NAMES, myMeals, myScanCode, type MyDay } from '@/lib/meals'
+import { monthName, rupees, today } from '@/lib/money'
 import { rateAction, skipAction } from '../meal-actions'
 
 export default async function Meals({ params }: PageProps<'/c/[cid]/meals'>) {
@@ -12,11 +12,13 @@ export default async function Meals({ params }: PageProps<'/c/[cid]/meals'>) {
   const { has, on } = await loadCollege(cid)
   if (!on('mess') || !has('student')) notFound()
   const t = today()
-  const { code, week, past, rules } = await asMe(async (db) => ({
+  const { code, week, past, rules, extras } = await asMe(async (db) => ({
     code: await myScanCode(db, cid),
     week: await myMeals(db, cid, t, 7),
     past: await myMeals(db, cid, addDays(t, -2), 2),
     rules: await getRules(db, cid),
+    // Row-level security returns only this student's own extras.
+    extras: await listExtras(db, { month: `${t.slice(0, 7)}-01` }),
   }))
   const qr = code ? await QRCode.toString(code, { type: 'svg', margin: 1, color: { dark: '#0b0b12', light: '#ffffff' } }) : null
   const now = Date.now()
@@ -69,6 +71,17 @@ export default async function Meals({ params }: PageProps<'/c/[cid]/meals'>) {
                   <RateStars stars={m.stars} action={rateAction.bind(null, cid, m.day, m.meal)} />
                 </div>
               ))}
+            </Panel>
+          )}
+          {extras.length > 0 && (
+            <Panel title={`Extras · ${rupees(extras.reduce((t, x) => t + x.amount, 0))}`}>
+              {extras.map((x) => (
+                <p key={x.id} className="flex justify-between gap-3 border-t border-[var(--rule)] py-2 text-sm first:border-t-0">
+                  <span>{x.reverses ? `Taken off: ${x.item}` : x.item}<span className="block text-xs text-[var(--muted-ink)]">{dayName(x.day)}{x.bill_month.slice(0, 7) !== t.slice(0, 7) ? ` · on the ${monthName(x.bill_month)} bill` : ''}</span></span>
+                  <span className="tabular-nums">{rupees(x.amount)}</span>
+                </p>
+              ))}
+              <p className="mt-2 text-xs text-[var(--muted-ink)]">Added to your mess bill.</p>
             </Panel>
           )}
         </div>

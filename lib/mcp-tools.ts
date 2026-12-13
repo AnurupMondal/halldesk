@@ -184,5 +184,13 @@ export function buildServer(userId: string) {
   tool('hall_statement', 'Statement of accounts for one hall and financial year: money in, money out and the balance.', z.object({ college_id: college, hall_id: id('Hall'), fy }),
     async ({ college_id, hall_id, fy: y }, db) => { await needs(db, college_id, 'reports'); return accounts.hallStatement(db, hall_id, y) })
 
+  // Extras and the scorecard. Adding an extra stays at the counter, where the student is present.
+  tool('list_extras', 'Extras and guest meals added to mess bills this month: a mess’s (mess staff) or your own (students).',
+    z.object({ college_id: college, mess_id: id('Mess').optional(), month }),
+    async ({ college_id, mess_id, month: m }, db) => { await needs(db, college_id, 'mess'); return meals.listExtras(db, { messId: mess_id, month: `${m}-01` }) })
+  tool('caterer_scorecard', 'A mess’s month: average meal ratings, meals eaten against headcount, mess complaints and how fast they closed.',
+    z.object({ college_id: college, mess_id: id('Mess'), month }),
+    async ({ college_id, mess_id, month: m }, db) => { await needs(db, college_id, 'scorecard'); return meals.scorecard(db, mess_id, `${m}-01`) })
+
   return server
 }

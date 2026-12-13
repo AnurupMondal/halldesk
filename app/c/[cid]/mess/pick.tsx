@@ -12,12 +12,12 @@ export async function pickMess(cid: string, asked: string | string[] | undefined
   return { messes, mess, canEdit: !!mess && (has('admin') || messIds.includes(mess.id)) }
 }
 
-const TABS = [['headcount', 'Headcount'], ['menu', 'Menu'], ['scan', 'Counter'], ['', 'Monthly bill']] as const
+const TABS = [['headcount', 'Headcount'], ['menu', 'Menu'], ['scan', 'Counter'], ['extras', 'Extras'], ['scorecard', 'Scorecard'], ['', 'Monthly bill']] as const
 
 export async function MessTabs({ cid, messId, current }: { cid: string; messId?: string; current: string }) {
-  const { has } = await loadCollege(cid)
+  const { has, on } = await loadCollege(cid)
   const q = messId ? `?mess=${messId}` : ''
-  const tabs = TABS.filter(([key]) => key !== '' || has('admin', 'controlling_warden', 'mess_manager'))
+  const tabs = TABS.filter(([key]) => (key !== '' || has('admin', 'controlling_warden', 'mess_manager')) && (key !== 'scorecard' || on('scorecard')))
   return (
     <nav className="no-print mb-8 flex flex-wrap gap-2" aria-label="Mess sections">
       {tabs.map(([key, name]) => (
