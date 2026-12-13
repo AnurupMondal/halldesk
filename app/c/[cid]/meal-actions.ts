@@ -125,3 +125,24 @@ export async function reverseExtraAction(cid: string, id: string, _: FormState, 
     return { error: hall.friendly(e).message }
   }
 }
+
+export async function shareScorecardAction(cid: string, messId: string, _: FormState, d: FormData): Promise<FormState> {
+  try {
+    if (text(d, 'consent') !== 'on') return { error: 'Tick the box to agree to share.' }
+    await asMe((db) => meals.shareScorecard(db, messId))
+    revalidatePath(`/c/${cid}/mess/scorecard`)
+    return { ok: 'Shared. Copy the link below and send it to the college.' }
+  } catch (e) {
+    return { error: hall.friendly(e).message }
+  }
+}
+
+export async function withdrawScorecardAction(cid: string, messId: string): Promise<FormState> {
+  try {
+    await asMe((db) => meals.withdrawScorecard(db, messId))
+    revalidatePath(`/c/${cid}/mess/scorecard`)
+    return { ok: 'Withdrawn. The old link no longer works.' }
+  } catch (e) {
+    return { error: hall.friendly(e).message }
+  }
+}

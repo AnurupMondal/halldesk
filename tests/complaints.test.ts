@@ -99,3 +99,13 @@ describe('admin and wardens', () => {
     await expect(as(admin, (db) => db.query(`insert into memberships (college_id, user_id, role, hall_id, name, email) values ($1, $2, 'hall_warden', $3, 'A', 'a@x.test')`, [college, admin.id, hall]))).rejects.toThrow(/row-level security/)
   })
 })
+
+describe('internal functions', () => {
+  it('are not reachable through PUBLIC', async () => {
+    const { rows } = await pool.query(`
+      select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'app' and p.proname in ('finalise_mess_bill_unlocked', 'lock_mess', 'mess_lines_raw', 'scorecard_of', 'headcount_of', 'residents')
+        and has_function_privilege('app_user', p.oid, 'execute')`)
+    expect(rows).toEqual([])
+  })
+})

@@ -201,6 +201,20 @@ describe('caterer scorecard', () => {
     expect(s.complaints).toMatchObject({ filed: 1, open: 1, closed: 0, median_hours: null })
     await expect(as(kid, (db) => meals.scorecard(db, mess, thisMonth))).rejects.toThrow(/cannot see/)
   })
+
+  it('follows the caterer to another college only by their share link', async () => {
+    const outsider = { id: 'x-outsider' }
+    await pool.query(`insert into meal_ratings (student_id, college_id, mess_id, day, meal, stars) values ($1, $2, $3, $4, 'lunch', 4) on conflict do nothing`, [anil, college, mess, lm(12)])
+    await expect(as(admin, (db) => meals.shareScorecard(db, mess))).rejects.toThrow(/Only the mess manager/)
+    await expect(as(outsider, (db) => db.query(`select * from app.scorecard_of($1, $2)`, [mess, lastMonth]))).rejects.toThrow(/permission denied/)
+    const token = await as(cook, (db) => meals.shareScorecard(db, mess))
+    expect(await as(cook, (db) => meals.shareScorecard(db, mess))).toBe(token)
+    const seen = await as(outsider, (db) => meals.sharedScorecard(db, token))
+    expect(seen.find((m) => m.month === lastMonth)).toMatchObject({ mess: 'Central Mess', rated: 1, avg_stars: 4 })
+    expect(await as(outsider, (db) => meals.sharedScorecard(db, 'wrong'))).toEqual([])
+    await as(cook, (db) => meals.withdrawScorecard(db, mess))
+    expect(await as(outsider, (db) => meals.sharedScorecard(db, token))).toEqual([])
+  })
 })
 
 describe('per-meal billing', () => {

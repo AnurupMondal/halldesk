@@ -4,7 +4,9 @@ import { MonthInput, num } from '@/components/filters'
 import { PrintButton } from '@/components/print-button'
 import { Empty, PageTitle, Panel, Stat } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
-import { MEAL_NAMES, scorecard } from '@/lib/meals'
+import { MEAL_NAMES, scorecard, scorecardShare } from '@/lib/meals'
+import { ActionForm, CopyLink } from '@/components/form'
+import { shareScorecardAction, withdrawScorecardAction } from '../../meal-actions'
 import { monthName, monthStart, today } from '@/lib/money'
 import { MessTabs, pickMess } from '../pick'
 
@@ -13,14 +15,16 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : 'â€
 export default async function Scorecard({ params, searchParams }: PageProps<'/c/[cid]/mess/scorecard'>) {
   const { cid } = await params
   const sp = await searchParams
-  const { college, on } = await loadCollege(cid)
+  const { college, on, has, messIds } = await loadCollege(cid)
   if (!on('mess') || !on('scorecard')) notFound()
   const { mess } = await pickMess(cid, sp.mess)
   if (!mess) notFound()
   const thisMonth = monthStart(today())
   const asked = monthStart(typeof sp.month === 'string' ? sp.month : thisMonth)
   const month = asked > thisMonth ? thisMonth : asked
-  const s = await asMe((db) => scorecard(db, mess.id, month))
+  const [s, share] = await asMe((db) => Promise.all([scorecard(db, mess.id, month), scorecardShare(db, mess.id)]))
+  const caterer = has('mess_manager') && messIds.includes(mess.id)
+  const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
   const c = s.complaints
 
   return (
@@ -66,6 +70,23 @@ export default async function Scorecard({ params, searchParams }: PageProps<'/c/
         ) : <Empty>No meals served in {monthName(month)}.</Empty>}
         <p className="mt-4 text-sm text-[var(--muted-ink)]">Expected counts residents not on leave who did not skip. Scans only count when the counter scans codes.</p>
       </Panel>
+
+      {(caterer || share) && (
+        <Panel title="Take your record with you" className="no-print mt-6 max-w-2xl">
+          {share ? (
+            <>
+              <p className="mb-3 text-[15px]">Shared since {new Date(share.shared_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}. Anyone signed in to HallDesk with this link sees the last twelve months: ratings, meals eaten against expected, and mess complaints. No student names or comments.</p>
+              <CopyLink url={`${origin}/scorecard/${share.token}`} />
+              {caterer && <div className="mt-4"><ActionForm action={withdrawScorecardAction.bind(null, cid, mess.id)} submit="Withdraw the link" tone="danger" /></div>}
+            </>
+          ) : (
+            <ActionForm action={shareScorecardAction.bind(null, cid, mess.id)} submit="Create a share link">
+              <p className="text-[15px]">Bidding for a mess at another college? Share this mess&rsquo;s monthly scorecards with them by a link. You can withdraw it at any time.</p>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent" className="mt-1" /> I agree to share {mess.name}&rsquo;s scorecards for the last twelve months with whoever I send the link to.</label>
+            </ActionForm>
+          )}
+        </Panel>
+      )}
     </>
   )
 }

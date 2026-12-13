@@ -216,3 +216,30 @@ export async function scorecard(db: Db, messId: string, month: string) {
     rated, stars, expected, scanned,
   }
 }
+
+/** The caterer's share link for this mess, if they have shared its scorecards. */
+export async function scorecardShare(db: Db, messId: string) {
+  const { rows } = await db.query(`select token, shared_at from scorecard_shares where mess_id = $1 and withdrawn_at is null`, [messId])
+  return (rows[0] ?? null) as { token: string; shared_at: Date } | null
+}
+
+export async function shareScorecard(db: Db, messId: string) {
+  const { rows } = await call(db.query(`select app.share_scorecard($1) as token`, [messId]))
+  return rows[0].token as string
+}
+
+export async function withdrawScorecard(db: Db, messId: string) {
+  await call(db.query(`select app.withdraw_scorecard($1)`, [messId]))
+}
+
+export type SharedMonth = {
+  college: string; mess: string; month: string; rated: number; avg_stars: number | null; expected: number; scanned: number
+  complaints: number; closed: number; median_hours: number | null
+}
+/** A shared scorecard's last twelve full months; empty if the link is wrong or withdrawn. */
+export async function sharedScorecard(db: Db, token: string) {
+  const { rows } = await call(db.query(`
+    select college, mess, to_char(month, 'YYYY-MM-DD') as month, rated, avg_stars::float, expected, scanned, complaints, closed, median_hours::float
+    from app.shared_scorecard($1)`, [token]))
+  return rows as SharedMonth[]
+}
