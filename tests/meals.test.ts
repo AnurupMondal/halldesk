@@ -140,6 +140,16 @@ describe('rebate', () => {
     // A month with no leave at all gives no rebate.
     const later = new Date(Date.UTC(y, mo + 1, 1)).toISOString().slice(0, 10)
     expect((await as(cook, (db) => money.messPreview(db, mess, later))).map((l) => [l.rebate_days, l.amount])).toEqual([[0, 3100], [0, 3100]])
+    // Chitra joins on the 10th; of her leave from the 3rd to the 12th only the 10th to the 12th counts.
+    const chitra = (await as(admin, async (db) => {
+      await hall.addRooms(db, college, nilgiri, '102', 'single')
+      return hall.admitStudent(db, college, { name: 'Chitra', email: 'chitra@example.test' })
+    })).id
+    await pool.query(`insert into allotments (college_id, student_id, room_id, hall_id, start_date, end_date)
+      select $1, $2, r.id, r.hall_id, $3, $4 from rooms r where r.hall_id = $5 and r.number = '102'`, [college, chitra, lm(10), later, nilgiri])
+    await pool.query(`insert into leaves (college_id, student_id, hall_id, from_date, to_date, reason, status) values ($1, $2, $3, $4, $5, 'Home', 'approved')`, [college, chitra, nilgiri, lm(3), lm(12)])
+    const c = (await as(cook, (db) => money.messPreview(db, mess, lastMonth))).find((l) => l.student_id === chitra)!
+    expect([c.days, c.rebate_days, c.amount]).toEqual([lastDim - 9, 3, Math.round(3100 * (lastDim - 9) / lastDim) - 300])
     expect(lastDim).toBeGreaterThan(27)
   })
 })
