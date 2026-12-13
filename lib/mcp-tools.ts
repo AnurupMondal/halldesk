@@ -190,6 +190,22 @@ export function buildServer(userId: string) {
   tool('take_roll_call', 'Save the night roll call for a hall: list the absent students; everyone else is present and approved leave is excused. Tonight or the last seven nights; saving again replaces the marks.',
     z.object({ college_id: college, hall_id: id('Hall'), date: date(), absent_student_ids: z.array(z.uuid()).max(2000) }),
     async ({ college_id, hall_id, date: d, absent_student_ids }, db) => { await needs(db, college_id, 'leave'); return meals.takeRoll(db, hall_id, d, absent_student_ids) })
+  tool('needs_attention', 'What is waiting on you in a college today, as on the web overview: leave to decide, students late back, complaints, room requests, guest rooms, payroll and cheques to approve, roll call not taken. Counted under your own access.',
+    z.object({ college_id: college }),
+    async ({ college_id }, db) => {
+      const c = await hall.getCollege(db, college_id)
+      if (!c) throw new Error('No such college, or you are not a member')
+      return (await import('./todo')).todo(db, college_id, (key) => c.modules.includes(key))
+    })
+  tool('parent_link', "As a student (or the hall office for a student), get the read-only page for a parent: room, dues, recent leave and nights absent, no contact details. Makes one if there is none; it works for 30 days. Pass renew=true to replace it, which ends the old link.",
+    z.object({ college_id: college, student_id: id('Student'), renew: z.boolean().optional() }),
+    async ({ student_id, renew }, db) => {
+      const parent = await import('./parent')
+      const live = !renew && await parent.parentLink(db, student_id)
+      const token = live ? live.token : await parent.makeParentLink(db, student_id)
+      const { expires_at } = (await parent.parentLink(db, student_id))!
+      return { url: `${process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'}/parent/view/${token}`, expires_at }
+    })
   tool('list_updates', 'Your updates in a college, newest first: decisions on your leave, replies to your complaints, room changes and payments received.',
     z.object({ college_id: college }), async ({ college_id }, db) => (await import('./updates')).listUpdates(db, college_id))
   tool('list_guest_rooms', 'Guest rooms of the college with their nightly rates.', z.object({ college_id: college }),

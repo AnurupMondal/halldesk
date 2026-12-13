@@ -104,3 +104,17 @@ it('takes no new records for a switched-off module, by any route', async () => {
   const viaAgent = await tool(admin.id, 'post_notice', { college_id: college, title: 'Water cut on Sunday' })
   expect(viaAgent).toMatchObject({ error: true, data: expect.stringMatching(/switched off/) })
 })
+
+it('tells an agent what needs attention, and makes a parent link only for those allowed', async () => {
+  const todo = await tool(admin.id, 'needs_attention', { college_id: college })
+  expect(todo.error).toBe(false)
+  expect(Array.isArray(todo.data)).toBe(true)
+  expect((await tool(outsider.id, 'needs_attention', { college_id: college })).error).toBe(true)
+
+  const { id } = await withUser(admin.id, 'web', (db) => hall.admitStudent(db, college, { name: 'Meera', email: 'meera@example.test' }))
+  const first = await tool(admin.id, 'parent_link', { college_id: college, student_id: id })
+  expect(first.data.url).toMatch(/\/parent\/view\/[0-9a-f]{64}$/)
+  expect((await tool(admin.id, 'parent_link', { college_id: college, student_id: id })).data.url).toBe(first.data.url)
+  expect((await tool(admin.id, 'parent_link', { college_id: college, student_id: id, renew: true })).data.url).not.toBe(first.data.url)
+  expect((await tool(outsider.id, 'parent_link', { college_id: college, student_id: id })).error).toBe(true)
+})
