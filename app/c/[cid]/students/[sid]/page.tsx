@@ -96,6 +96,7 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
               <Fact label="Since">{date(s.current.start_date)}</Fact>
               <div className="mt-4 flex flex-wrap gap-3">
                 <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${sid}/letter`}>Allotment letter</Link></GlassButton>
+                <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${sid}/card`}>ID card</Link></GlassButton>
                 {canAllot && (
                   <form action={async () => { 'use server'; await vacateAction(cid, sid) }}>
                     <GlassButton type="submit" size="md">Vacate room</GlassButton>
