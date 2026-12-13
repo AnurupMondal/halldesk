@@ -62,7 +62,7 @@ function Item({ cid, n }: { cid: string; n: Notice }) {
         <h3 className="font-medium">{n.pinned && <span className="mono-label mr-2 text-[var(--accent-ink)]">Pinned</span>}{n.title}</h3>
         <span className="mono-label">{n.hall ?? 'Whole college'}</span>
       </div>
-      {n.event_at && <p className="text-sm font-medium">{when(n.event_at)}{n.place ? ` · ${n.place}` : ''}</p>}
+      {n.event_at && <p className="text-sm font-medium">{when(n.event_at)}{n.place ? ` · ${n.place}` : ''} · <a href={`/c/${cid}/life/notices/${n.id}/ics`} className="font-normal text-[var(--accent-ink)]">Add to calendar</a></p>}
       {n.body && <p className="mt-1 whitespace-pre-line text-[15px]">{n.body}</p>}
       {n.needs_ack && (n.can_edit
         ? <Link href={`/c/${cid}/life/notices/${n.id}`} className="mt-2 inline-block text-sm text-[var(--accent-ink)]">{n.acks} of {n.audience} residents have read it →</Link>
