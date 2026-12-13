@@ -56,6 +56,18 @@ export const signOutVisitAction = async (cid: string, id: string) => attempt(cid
   await asMe((db) => life.signOutVisit(db, id)); return { ok: 'Signed out.' }
 })
 
+export const expectVisitorAction = async (cid: string, _: FormState, d: FormData) => attempt(cid, async () => {
+  if (!text(d, 'name') || !text(d, 'on')) return { error: 'Give their name and the day' }
+  await asMe((db) => life.expectVisitor(db, cid, { name: text(d, 'name'), phone: text(d, 'phone'), on: text(d, 'on'), note: text(d, 'note') }))
+  return { ok: 'The gate will expect them.' }
+})
+export const cancelExpectedAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await asMe((db) => life.cancelExpected(db, id)); return { ok: 'Cancelled.' }
+})
+export const arriveExpectedAction = async (cid: string, id: string) => attempt(cid, async () => {
+  await asMe((db) => life.arriveExpected(db, id)); return { ok: 'Signed in.' }
+})
+
 export async function createElectionAction(cid: string, _: FormState, d: FormData): Promise<FormState> {
   let id: string
   try {

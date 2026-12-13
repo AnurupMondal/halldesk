@@ -187,3 +187,23 @@ export async function noticeReaders(db: Db, id: string) {
   const { rows } = await call(db.query(`select * from app.notice_readers($1)`, [id]))
   return rows as { student_id: string; name: string; hall: string; room: string; acked_at: Date | null }[]
 }
+
+// Expected visitors ---------------------------------------------------------------------------
+
+export type ExpectedVisit = { id: string; student_id: string; student: string; room: string | null; hall_id: string; name: string; phone: string | null; on_date: string; note: string | null; arrived: boolean; cancelled: boolean }
+
+/** Expected visits the caller can see: the hall office for its halls, a student their own. From today on unless a day is given. */
+export async function listExpected(db: Db, collegeId: string, opts: { day?: string } = {}) {
+  const { rows } = await db.query(`
+    select e.id, e.student_id, s.name as student, e.hall_id, e.name, e.phone, to_char(e.on_date, 'YYYY-MM-DD') as on_date, e.note,
+           e.visit_id is not null as arrived, e.cancelled_at is not null as cancelled,
+           (select r.number from allotments a join rooms r on r.id = a.room_id where a.student_id = e.student_id and a.end_date is null) as room
+    from expected_visits e join students s on s.id = e.student_id
+    where e.college_id = $1 and (case when $2::date is null then e.on_date >= app.today() else e.on_date = $2::date end)
+    order by e.on_date, e.created_at`, [collegeId, opts.day ?? null])
+  return rows as ExpectedVisit[]
+}
+export const expectVisitor = async (db: Db, collegeId: string, v: { name: string; phone: string; on: string; note: string }) =>
+  (await call(db.query(`select app.expect_visitor($1, $2, $3, $4, $5) as id`, [collegeId, v.name, v.phone, v.on, v.note]))).rows[0].id as string
+export const cancelExpected = (db: Db, id: string) => call(db.query(`select app.cancel_expected_visit($1)`, [id]))
+export const arriveExpected = async (db: Db, id: string) => (await call(db.query(`select app.arrive_expected_visit($1) as id`, [id]))).rows[0].id as string

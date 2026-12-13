@@ -131,3 +131,20 @@ describe('notices to confirm', () => {
     await expect(as(kid, (db) => life.noticeReaders(db, id))).rejects.toThrow(/Only whoever can post/)
   })
 })
+
+describe('expected visitors', () => {
+  it('lets a resident tell the gate whom to expect, and the gate sign them in with one click', async () => {
+    const t = (await pool.query(`select app.today()::text d`)).rows[0].d as string
+    await expect(as(clerk, (db) => life.expectVisitor(db, college, { name: 'X', phone: '', on: t, note: '' }))).rejects.toThrow(/Only a resident/)
+    await expect(as(kid, (db) => life.expectVisitor(db, college, { name: 'Mr Rao', phone: '', on: '2020-01-01', note: '' }))).rejects.toThrow(/today to two weeks/)
+    const e = await as(kid, (db) => life.expectVisitor(db, college, { name: 'Mr Rao', phone: '98765 11111', on: t, note: 'Father' }))
+    expect((await as(away, (db) => life.listExpected(db, college))).map((x) => x.id)).not.toContain(e)
+    const gate = await as(clerk, (db) => life.listExpected(db, college, { day: t }))
+    expect(gate.find((x) => x.id === e)).toMatchObject({ name: 'Mr Rao', student: 'Anil', arrived: false })
+    await expect(as(kid, (db) => life.arriveExpected(db, e))).rejects.toThrow(/Only the hall office/)
+    const v = await as(clerk, (db) => life.arriveExpected(db, e))
+    await expect(as(clerk, (db) => life.arriveExpected(db, e))).rejects.toThrow(/Already signed in/)
+    await expect(as(kid, (db) => life.cancelExpected(db, e))).rejects.toThrow(/already arrived/)
+    expect((await as(kid, (db) => life.listVisits(db, college))).find((x) => x.id === v)).toMatchObject({ name: 'Mr Rao', purpose: 'Father' })
+  })
+})

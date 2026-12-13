@@ -32,7 +32,7 @@ export function buildServer(userId: string) {
   // caller's own row-level security.
   const owners: Record<string, [table: string, what: string]> = {
     student_id: ['students', 'student'], hall_id: ['halls', 'hall'], mess_id: ['messes', 'mess'], room_id: ['rooms', 'room'],
-    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'], guest_room_id: ['guest_rooms', 'guest room'], booking_id: ['guest_bookings', 'guest room booking'],
+    leave_id: ['leaves', 'leave'], complaint_id: ['complaints', 'complaint'], payment_id: ['payments', 'payment'], election_id: ['elections', 'election'], request_id: ['room_requests', 'room change request'], guest_room_id: ['guest_rooms', 'guest room'], booking_id: ['guest_bookings', 'guest room booking'], notice_id: ['notices', 'notice'],
   }
   const belongs = async (args: Record<string, unknown>, db: Parameters<Parameters<typeof withUser>[2]>[0]) => {
     if (typeof args.college_id !== 'string') return
@@ -215,6 +215,18 @@ export function buildServer(userId: string) {
   tool('record_late_entry', 'As the hall office, record a resident coming in after the gate closed. came_in_at is an ISO time within the last seven days; the student is told.',
     z.object({ college_id: college, student_id: id('Student'), came_in_at: z.iso.datetime({ offset: true }), reason: z.string().max(300).optional() }),
     async ({ college_id, student_id, came_in_at, reason }, db) => { await needs(db, college_id, 'leave'); return { id: await meals.recordLateEntry(db, student_id, new Date(came_in_at), reason ?? '') } })
+  tool('confirm_notice', 'As a resident, confirm you have read a notice that asks for it (needs_ack in list_notices).',
+    z.object({ college_id: college, notice_id: id('Notice') }),
+    async ({ college_id, notice_id }, db) => { await needs(db, college_id, 'hall_life'); await life.ackNotice(db, notice_id); return { ok: true } })
+  tool('notice_readers', 'For whoever can post a notice that asks for confirmation: every resident it is for, with when they confirmed (null if not yet).',
+    z.object({ college_id: college, notice_id: id('Notice') }),
+    async ({ college_id, notice_id }, db) => { await needs(db, college_id, 'hall_life'); return life.noticeReaders(db, notice_id) })
+  tool('expect_visitor', 'As a resident, tell the gate to expect a visitor on a day from today to two weeks ahead.',
+    z.object({ college_id: college, name: z.string().min(1).max(120), phone: z.string().max(20).optional(), day: date(), note: z.string().max(200).optional() }),
+    async ({ college_id, name, phone, day, note }, db) => { await needs(db, college_id, 'hall_life'); return { id: await life.expectVisitor(db, college_id, { name, phone: phone ?? '', on: day, note: note ?? '' }) } })
+  tool('list_expected_visitors', 'Expected visitors you can see (the hall office: its halls; a resident: their own), from today on or on one day.',
+    z.object({ college_id: college, day: date().optional() }),
+    async ({ college_id, day }, db) => { await needs(db, college_id, 'hall_life'); return life.listExpected(db, college_id, { day }) })
   tool('list_updates', 'Your updates in a college, newest first: decisions on your leave, replies to your complaints, room changes and payments received.',
     z.object({ college_id: college }), async ({ college_id }, db) => (await import('./updates')).listUpdates(db, college_id))
   tool('list_guest_rooms', 'Guest rooms of the college with their nightly rates.', z.object({ college_id: college }),
