@@ -41,8 +41,9 @@ const ROLES: { title: string; who: string; items: [string, string][] }[] = [
     title: 'Mess manager', who: 'Runs a mess for the caterer',
     items: [
       ['Today’s numbers, by meal and by diet', 'Mess → Headcount'],
-      ['Scan students at the counter', 'Mess → Scan'],
+      ['Scan students at the counter', 'Mess → Counter'],
       ['Set the weekly menu', 'Mess → Menu'],
+      ['Put today’s menu and numbers on a TV at the entrance', 'Mess → Headcount → Open the entrance screen'],
       ['See the scorecard and share it with another college', 'Mess → Scorecard'],
     ],
   },

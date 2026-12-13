@@ -25,6 +25,7 @@ export default async function Headcount({ params, searchParams }: PageProps<'/c/
         Residents of {mess.halls.join(', ') || 'no hall yet'}, less those on approved leave, less meals skipped before the cutoff.
       </PageTitle>
       <MessTabs cid={cid} messId={mess.id} current="headcount" />
+      <p className="no-print -mt-4 mb-6 text-sm"><a href={`/mess-screen/${cid}?mess=${mess.id}`} target="_blank" rel="noopener" className="text-[var(--accent-ink)]">Open the entrance screen</a> <span className="text-[var(--muted-ink)]">— today’s menu and numbers, full screen, for a TV at the mess. It refreshes every minute.</span></p>
 
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
         {todays.map((r) => <Stat key={r.meal} label={`${MEAL_NAMES[r.meal]} today`} value={String(r.expected)} note={`${r.scanned} scanned · ${r.skipped} skipped · ${r.away} away`} />)}
