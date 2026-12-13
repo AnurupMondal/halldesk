@@ -27,8 +27,8 @@ export function PageTitle({ label, light, bold, children }: { label?: string; li
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-6 border-t border-[var(--rule)] py-3">
-      <span className="mono-label">{label}</span>
-      <span className="text-right text-[15px]">{children}</span>
+      <span className="mono-label shrink-0">{label}</span>
+      <span className="min-w-0 text-right text-[15px] [overflow-wrap:anywhere]">{children}</span>
     </div>
   )
 }
