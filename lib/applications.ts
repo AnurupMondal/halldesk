@@ -19,7 +19,7 @@ export const setApplications = async (db: Db, collegeId: string, open: boolean) 
 
 export async function applicationForm(db: Db, token: string) {
   const { rows } = await db.query(`select * from app.application_form($1)`, [token])
-  return rows[0] as { college_id: string; college: string; already_student: boolean; application_id: string | null; status: Application['status'] | null; decision_note: string | null } | undefined
+  return rows[0] as { college_id: string; college: string; already_student: boolean; application_id: string | null; status: Application['status'] | null; decision_note: string | null; blocked: 'staff' | 'record' | null } | undefined
 }
 export type ApplicationInput = { name: string; phone: string; parent_email: string; address: string; preference: string; note: string }
 export const applyForHall = async (db: Db, token: string, a: ApplicationInput) =>

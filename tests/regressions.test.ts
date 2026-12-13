@@ -322,3 +322,13 @@ it('keeps the mess store balance as the sum of entries, never below zero, for it
   await pool.query(`insert into "user" (id, name, email) values ('r-cook', 'Cook', 'cook@example.test') on conflict do nothing`)
   await expect(as({ id: 'r-cook' } as never, (db) => st.moveStock(db, rice, 5, '', t))).rejects.toThrow(/mess manager/)
 })
+
+it('tells an applicant up front when the office already has their record', async () => {
+  const apps = await import('@/lib/applications')
+  await pool.query(`insert into "user" (id, name, email) values ('r-kavi', 'Kavi', 'kavi@example.test') on conflict do nothing`)
+  await pool.query(`update colleges set apply_token = 'tok-six' where id = $1`, [college])
+  expect((await as({ id: 'r-kavi' } as never, (db) => apps.applicationForm(db, 'tok-six')))!.blocked).toBeNull()
+  await as(admin, (db) => hall.admitStudent(db, college, { name: 'Kavi', email: 'KAVI@example.test' }))
+  expect((await as({ id: 'r-kavi' } as never, (db) => apps.applicationForm(db, 'tok-six')))!.blocked).toBe('record')
+  expect((await as(admin, (db) => apps.applicationForm(db, 'tok-six')))!.blocked).toBe('staff')
+})

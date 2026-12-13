@@ -27,6 +27,12 @@ export default async function Apply({ params }: PageProps<'/apply/[token]'>) {
           <PageTitle label={form.college} light="You are" bold="a student here.">
             <span className="mt-4 block"><GlassButton asChild size="lg"><Link href={`/c/${form.college_id}`}>Open {form.college}</Link></GlassButton></span>
           </PageTitle>
+        ) : form.blocked && form.status !== 'pending' ? (
+          <PageTitle label={form.college} light="You cannot" bold="apply here.">
+            {form.blocked === 'staff'
+              ? 'You work at this college, so you cannot apply for a seat with this account.'
+              : `The hall office already has a student record for ${user.email}. Open the invite link they sent you to join, or ask the hall office for it.`}
+          </PageTitle>
         ) : form.status === 'pending' ? (
           <>
             <PageTitle label={form.college} light="Your application" bold="is with the hall office.">You will see their answer here. You can withdraw it until they decide.</PageTitle>
