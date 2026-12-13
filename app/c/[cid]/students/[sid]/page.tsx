@@ -86,6 +86,7 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
 
         {dues && (
           <DuesPanel cid={cid} months={dues.months} due={dues.due} payments={payments}>
+            {dues.due <= 0 && s.full_record && <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${sid}/clearance`}>No-dues certificate</Link></GlassButton>}
             {canTakePayment && dues.due > 0 && (
               <details className="rounded-2xl border border-[var(--rule)] p-4" open>
                 <summary className="cursor-pointer text-sm font-medium">Record a payment at the office</summary>
