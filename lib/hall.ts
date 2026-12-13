@@ -155,7 +155,7 @@ export async function getStudent(db: Db, collegeId: string, studentId: string) {
     from students s where s.id = $1 and s.college_id = $2`, [studentId, collegeId])
   if (!rows[0]) return undefined
   const history = await db.query(`
-    select a.id, a.start_date, a.end_date, r.number as room, r.type, h.name as hall, h.id as hall_id
+    select a.id, a.start_date, a.end_date, r.number as room, r.type, h.name as hall, h.id as hall_id, a.out_note
     from allotments a join rooms r on r.id = a.room_id join halls h on h.id = a.hall_id
     where a.student_id = $1 order by a.start_date desc, a.end_date desc nulls first`, [studentId])
   const invite = await db.query(`select token, accepted_at from invites where student_id = $1 order by created_at desc limit 1`, [studentId])
@@ -167,7 +167,7 @@ export async function getStudent(db: Db, collegeId: string, studentId: string) {
   } as {
     id: string; name: string; email: string | null; contact_number: string | null; permanent_address: string | null; full_record: boolean; erased_at: Date | null
     parent_email: string | null; admission_note_ref: string | null; admitted_on: Date; has_photo: boolean; has_account: boolean
-    allotments: { id: string; start_date: Date; end_date: Date | null; room: string; type: string; hall: string; hall_id: string }[]
+    allotments: { id: string; start_date: Date; end_date: Date | null; room: string; type: string; hall: string; hall_id: string; out_note: string | null }[]
     current?: { room: string; type: string; hall: string; hall_id: string; start_date: Date }
     invite?: { token: string; accepted_at: Date | null }
   }
@@ -183,8 +183,8 @@ export async function allotRoom(db: Db, studentId: string, roomId: string) {
   }
 }
 
-export async function vacateRoom(db: Db, studentId: string) {
-  const { rowCount } = await db.query(`update allotments set end_date = current_date where student_id = $1 and end_date is null`, [studentId])
+export async function vacateRoom(db: Db, studentId: string, note = '') {
+  const { rowCount } = await db.query(`update allotments set end_date = current_date, out_note = nullif(trim($2), '') where student_id = $1 and end_date is null`, [studentId, note.slice(0, 500)])
   if (!rowCount) throw new Error('This student has no room, or you cannot change their allotment')
 }
 

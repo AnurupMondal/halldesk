@@ -97,12 +97,15 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
               <div className="mt-4 flex flex-wrap gap-3">
                 <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${sid}/letter`}>Allotment letter</Link></GlassButton>
                 <GlassButton asChild size="md"><Link href={`/c/${cid}/students/${sid}/card`}>ID card</Link></GlassButton>
-                {canAllot && (
-                  <form action={async () => { 'use server'; await vacateAction(cid, sid) }}>
-                    <GlassButton type="submit" size="md">Vacate room</GlassButton>
-                  </form>
-                )}
               </div>
+              {canAllot && (
+                <details className="mt-4 border-t border-[var(--rule)] pt-4">
+                  <summary className="cursor-pointer text-sm font-medium">Vacate room</summary>
+                  <ActionForm action={vacateAction.bind(null, cid, sid)} submit="Vacate room" className="mt-3 grid gap-3">
+                    <TextField label="Condition of the room (optional)" name="out_note" maxLength={500} placeholder="e.g. Keys returned; chair broken; walls fine" />
+                  </ActionForm>
+                </details>
+              )}
             </>
           ) : <Empty>No room allotted.</Empty>}
 
@@ -136,7 +139,7 @@ export default async function StudentPage({ params }: PageProps<'/c/[cid]/studen
 
         <Panel title="Room history" className="md:col-span-2">
           {s.allotments.length ? s.allotments.map((a) => (
-            <Fact key={a.id} label={`${date(a.start_date)} – ${a.end_date ? date(a.end_date) : 'now'}`}>{a.hall}, room {a.room}</Fact>
+            <Fact key={a.id} label={`${date(a.start_date)} – ${a.end_date ? date(a.end_date) : 'now'}`}>{a.hall}, room {a.room}{a.out_note && <span className="block text-sm text-[var(--muted-ink)]">On leaving: {a.out_note}</span>}</Fact>
           )) : <Empty>No allotments yet.</Empty>}
         </Panel>
       </div>

@@ -238,3 +238,14 @@ it('erasing a student clears late-entry reasons, in the table and the audit log'
   expect((await pool.query(`select reason from late_entries where student_id = $1`, [id])).rows[0].reason).toBeNull()
   expect((await pool.query(`select count(*)::int n from audit_log where details::text like '%Was at the clinic%'`)).rows[0].n).toBe(0)
 })
+
+it('keeps the room’s condition noted when a student leaves', async () => {
+  const { id } = await as(admin, (db) => hall.admitStudent(db, college, { name: 'Gita', email: 'gita@example.test' }))
+  const h = (await pool.query(`select id from halls where college_id = $1 and name = 'Other'`, [college])).rows[0].id
+  await as(admin, (db) => hall.addRooms(db, college, h, '889', 'single'))
+  const room = (await pool.query(`select id from rooms where hall_id = $1 and number = '889'`, [h])).rows[0].id
+  await as(admin, (db) => hall.allotRoom(db, id, room))
+  await as(admin, (db) => hall.vacateRoom(db, id, '  Keys returned; chair broken  '))
+  const s = await as(admin, (db) => hall.getStudent(db, college, id))
+  expect(s!.allotments[0].out_note).toBe('Keys returned; chair broken')
+})

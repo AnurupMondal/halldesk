@@ -172,9 +172,9 @@ export async function allotAction(cid: string, studentId: string, _: FormState, 
   })
 }
 
-export async function vacateAction(cid: string, studentId: string) {
+export async function vacateAction(cid: string, studentId: string, _?: FormState, d?: FormData) {
   return attempt(cid, async () => {
-    await asMe((db) => hall.vacateRoom(db, studentId))
+    await asMe((db) => hall.vacateRoom(db, studentId, d ? text(d, 'out_note') : ''))
     return { ok: 'Room vacated.' }
   })
 }

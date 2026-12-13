@@ -91,8 +91,9 @@ export function buildServer(userId: string, catalog?: { name: string; descriptio
   tool('decide_application', 'As the admin or a hall clerk, admit an applicant (creates their student record linked to their account; allot a room next) or decline with a reason.',
     z.object({ college_id: college, application_id: id('Application'), admit: z.boolean(), note: z.string().max(500).optional() }),
     async ({ application_id, admit, note }, db) => ({ student_id: await (await import('./applications')).decideApplication(db, application_id, admit, note ?? '') }))
-  tool('vacate_room', "End a student's current allotment today.", z.object({ college_id: college, student_id: id('Student') }),
-    async ({ student_id }, db) => { await hall.vacateRoom(db, student_id); return { ok: true } })
+  tool('vacate_room', "End a student's current allotment today, optionally noting the room's condition (damage, missing items, keys returned).",
+    z.object({ college_id: college, student_id: id('Student'), condition: z.string().max(500).optional() }),
+    async ({ student_id, condition }, db) => { await hall.vacateRoom(db, student_id, condition ?? ''); return { ok: true } })
   tool('set_room_service', 'Take a room out of service with a reason (it will not be allotted; students in it stay), or put it back with reason omitted. The admin, or that hall\'s warden or clerk.',
     z.object({ college_id: college, room_id: id('Room'), reason: z.string().min(1).max(200).optional() }),
     async ({ room_id, reason }, db) => { await hall.setRoomService(db, room_id, reason ?? null); return { ok: true } })
