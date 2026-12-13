@@ -189,3 +189,13 @@ describe('editing student details', () => {
     await expect(as(clerk, (db) => hall.updateMyContact(db, college, '98765 43210', ''))).rejects.toThrow(/Only a student/)
   })
 })
+
+describe('student export', () => {
+  it('uses the import columns and hides contact details from the mess manager', async () => {
+    const office = await as(clerk, (db) => hall.exportStudents(db, college))
+    expect(office.find((s) => s.name === 'Anil Kumar')).toMatchObject({ email: kid.email, hall: 'Nilgiri', room: '102', has_account: true })
+    const mess = await as(cook, (db) => hall.exportStudents(db, college))
+    expect(mess.length).toBeGreaterThan(0)
+    expect(mess.every((s) => s.email === null && s.contact_number === null && s.parent_email === null)).toBe(true)
+  })
+})

@@ -326,3 +326,16 @@ export async function updateStudent(db: Db, collegeId: string, studentId: string
 }
 export const updateMyContact = (db: Db, collegeId: string, phone: string, address: string) =>
   callH(db.query(`select app.update_my_contact($1, $2, $3)`, [collegeId, phone.trim() || null, address]))
+
+/** Students in the import's column order, so an export can be imported elsewhere. Contact details follow the same masking as the list. */
+export async function exportStudents(db: Db, collegeId: string) {
+  const masked = (col: string) => `case when ${CONTACT_OK} then s.${col} end as ${col}`
+  const { rows } = await db.query(`
+    select s.name, ${['email', 'contact_number', 'permanent_address', 'parent_email', 'admission_note_ref'].map(masked).join(', ')},
+           h.name as hall, r.number as room, s.user_id is not null as has_account, to_char(s.admitted_on, 'YYYY-MM-DD') as admitted_on
+    from students s left join allotments a on a.student_id = s.id and a.end_date is null
+    left join rooms r on r.id = a.room_id left join halls h on h.id = a.hall_id
+    where s.college_id = $1 order by h.name nulls last, length(r.number), r.number, s.name`, [collegeId])
+  return rows as { name: string; email: string | null; contact_number: string | null; permanent_address: string | null; parent_email: string | null;
+    admission_note_ref: string | null; hall: string | null; room: string | null; has_account: boolean; admitted_on: string }[]
+}

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GlassButton } from '@/components/liquid-glass'
+import { DownloadButton } from '@/components/download-button'
 import { ActionForm, FileField, TextField } from '@/components/form'
 import { Empty, PageTitle, Panel } from '@/components/shell'
 import { asMe, loadCollege } from '@/lib/college'
@@ -28,6 +29,7 @@ export default async function Students({ params, searchParams }: PageProps<'/c/[
         </select>
         <GlassButton type="submit" size="lg">Search</GlassButton>
         {canAdmit && <GlassButton asChild size="lg" material="tinted" className="bg-[var(--accent-ink)] text-white"><Link href={`/c/${cid}/students/new`}>Admit a student</Link></GlassButton>}
+        <DownloadButton href={`/c/${cid}/students/csv`}>Export CSV</DownloadButton>
       </form>
 
       {requests.length > 0 && (
